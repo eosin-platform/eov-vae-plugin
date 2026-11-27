@@ -1,0 +1,24 @@
+# Build output (the plugin and tools/check-ui are workspaces of their own)
+/target/
+/tools/*/target/
+
+# Packages and release staging (scripts/package_eop.py, scripts/release.py)
+/dist/
+/artifacts/
+/release-files/
+*.eop
+*.part
+
+# Python
+__pycache__/
+*.pyc
+/.venv/
+
+# Models and ONNX Runtime libraries kept here for local runs (the reference
+# model lives in the HistoVAE submodule)
+/*.onnx
+/*.onnx.data
+/*.eovae.json
+/onnxruntime*/
+libonnxruntime*
+onnxruntime*.dll

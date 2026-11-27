@@ -108,7 +108,9 @@ def host_platform() -> str:
     if sys.platform.startswith("linux"):
         return "linux-aarch64" if arch == "arm64" else "linux-x64"
     if sys.platform == "darwin":
-        return "osx-arm64"
+        # osx-x64 has no pinned runtime: Microsoft no longer builds ONNX
+        # Runtime for Intel Macs.
+        return f"osx-{arch}"
     if sys.platform.startswith("win"):
         return f"win-{arch}"
     raise SystemExit(f"unsupported platform {sys.platform}/{machine}")
@@ -367,7 +369,8 @@ def main() -> int:
     parser.add_argument(
         "--platform",
         default=None,
-        help="linux-x64, linux-aarch64, osx-arm64, win-x64 or win-arm64 (default: this machine)",
+        help="linux-x64, linux-aarch64, osx-arm64, osx-x64 (no pinned runtime), "
+        "win-x64 or win-arm64 (default: this machine)",
     )
     runtime = parser.add_mutually_exclusive_group()
     runtime.add_argument(

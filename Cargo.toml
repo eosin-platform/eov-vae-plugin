@@ -6,10 +6,15 @@ rust-version = "1.100"
 publish = false
 license = "MIT OR Apache-2.0 OR GPL-3.0-only"
 description = "Variational-autoencoder reconstruction-error analysis for eov (ONNX models)"
-repository = "https://github.com/eosin-platform/eov"
+repository = "https://github.com/eosin-platform/eov-vae-plugin"
 
-# eovae is built on its own (the eov workspace excludes it):
-#   cargo build --release --manifest-path plugins/eovae/Cargo.toml
+[package.metadata.eov]
+# The eov release whose `plugin_api` crate CI and release builds compile
+# against (checked out next to this repository as `../../plugin_api`).
+ref = "v1.1.0"
+
+# A workspace of its own, so it builds the same inside an eov checkout (the
+# plugins/vae submodule) and on its own.
 [workspace]
 
 [lib]
@@ -25,6 +30,8 @@ default = ["onnx"]
 onnx = ["dep:ort", "dep:libloading"]
 
 [dependencies]
+# From the eov checkout this plugin sits in (plugins/vae), or the one CI
+# places next to it.
 eov-plugin-api = { path = "../../plugin_api", version = "1.1" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

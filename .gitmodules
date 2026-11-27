@@ -1,0 +1,3 @@
+[submodule "HistoVAE"]
+	path = HistoVAE
+	url = https://github.com/sablecrestlabs/HistoVAE.git

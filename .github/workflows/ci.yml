@@ -1,0 +1,142 @@
+name: CI
+
+# The plugin builds against the plugin_api crate of the eov release named
+# by [package.metadata.eov] ref in Cargo.toml (scripts/eov_ref.py), checked
+# out next to it as ../../plugin_api, its place in an eov checkout. Every
+# platform's package is built and tested as a release builds it
+# (build-eop.yml) and kept as an artifact of the run.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      eov_ref:
+        description: "eov tag or commit to build against (default: [package.metadata.eov] ref in Cargo.toml)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  prepare:
+    name: Resolve the eov release and the version
+    runs-on: ubuntu-24.04
+    outputs:
+      eov_sha: ${{ steps.eov.outputs.sha }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Resolve the eov reference
+        id: eov
+        shell: bash
+        env:
+          # Validated by eov_ref.py, never interpolated into the script.
+          EOV_REF: ${{ inputs.eov_ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ref="$(python3 scripts/eov_ref.py | sed -n 's/^ref=//p')"
+          sha="$(gh api "repos/eosin-platform/eov/commits/$ref" --jq .sha)"
+          echo "building against eov $ref ($sha)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Read the version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  lint:
+    name: Format, Clippy, the sidebar and the scripts
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Check out eov's plugin_api
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: eosin-platform/eov
+          ref: ${{ needs.prepare.outputs.eov_sha }}
+          path: eov-src
+          sparse-checkout: plugin_api
+          persist-credentials: false
+
+      - name: Place plugin_api next to the plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$(cd "$GITHUB_WORKSPACE/../.." && pwd)/plugin_api"
+          rm -rf "$target"
+          cp -R eov-src/plugin_api "$target"
+
+      - name: System libraries for the Slint compiler
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # v1 (master)
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+
+      - name: Cache Rust build outputs
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: |
+            . -> target
+            tools/check-ui -> target
+
+      - name: Formatting
+        run: |
+          cargo fmt --check
+          cargo fmt --check --manifest-path tools/check-ui/Cargo.toml
+
+      # With and without the ONNX Runtime backend.
+      - name: Clippy
+        run: |
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo clippy --locked --all-targets --no-default-features -- -D warnings
+          cargo clippy --locked --manifest-path tools/check-ui/Cargo.toml --all-targets -- -D warnings
+
+      - name: The sidebar compiles with eov's Slint and takes what the plugin sends
+        run: scripts/check_ui.sh
+
+      - name: Release and packaging scripts
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_*.py' -v
+          python3 scripts/release.py validate-source --version "$VERSION"
+
+  packages:
+    name: Test and package
+    needs: prepare
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-eop.yml
+    with:
+      source_sha: ${{ github.sha }}
+      eov_source_sha: ${{ needs.prepare.outputs.eov_sha }}
+      version: ${{ needs.prepare.outputs.version }}
+      tag: v${{ needs.prepare.outputs.version }}
+      # An outage of the runtime download is a warning here, not a failure.
+      runtime_optional: true

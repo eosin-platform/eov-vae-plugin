@@ -1,0 +1,4 @@
+# Check text files out with LF line endings on every platform: the tests
+# read the sidebar, the manifest and the catalogs as they are, and Slint and
+# eov read the catalogs byte for byte.
+* text=auto eol=lf

@@ -9,7 +9,7 @@ and writes:
     <out>/tile_NN.rgba   raw RGBA of each tile (256x256x4)
     <out>/ref.json       per-tile MAE
 
-Then run, from plugins/eovae:
+Then run, from the root of this repository:
 
     EOVAE_ORT_LIB=/path/to/libonnxruntime.so.1 EOVAE_REFERENCE_TILES=<out> \\
         cargo test --release matches_the_python_reference -- --ignored

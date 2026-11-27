@@ -116,7 +116,7 @@ SHA-256:
 
 While no model is loaded, **Download the reference model** asks eov for it
 by these hashes. eov keeps models in its [model
-store](../../README.md#models-for-ai-plugins), so a model downloaded once,
+store](https://github.com/eosin-platform/eov#models-for-ai-plugins), so a model downloaded once,
 by any plugin, or imported is used at once (the button then reads **Use
 the reference model**). Otherwise eov asks you before it downloads, shows
 the progress in the status bar and checks both files against their SHA-256;
@@ -274,22 +274,33 @@ warm-up (the cuDNN algorithm search is heuristic).
 
 ## Building
 
+eovae is built against the `eov-plugin-api` crate of an eov checkout, which
+it expects two folders up (`../../plugin_api`). The simplest place is
+eov's own checkout, where this repository is the `plugins/vae` submodule:
+
 ```sh
-cargo build --release --manifest-path plugins/eovae/Cargo.toml
+git clone --recurse-submodules https://github.com/eosin-platform/eov.git
+cd eov/plugins/vae
+cargo build --release
 ```
 
-eovae is its own Cargo workspace (eov's workspace does not include it). The
-default `onnx` feature adds the ONNX Runtime backend; `--no-default-features`
-builds a plugin without inference, which is how the tests run.
+A checkout of this repository on its own needs an eov `plugin_api` folder
+placed two folders above it; CI uses the one of the eov release named by
+`[package.metadata.eov] ref` in `Cargo.toml`. eovae is its own Cargo
+workspace (eov's workspace does not include it). The default `onnx` feature
+adds the ONNX Runtime backend; `--no-default-features` builds a plugin
+without inference.
 
 ```sh
-cargo test --manifest-path plugins/eovae/Cargo.toml
+cargo test
 ```
 
 The tests run the plugin against the plugin API's mock host with a synthetic
 slide and a test inference engine; no ONNX Runtime, GPU or slide files are
-needed, and nothing outside temporary directories is touched. Two optional
-checks need more:
+needed, and nothing outside temporary directories is touched. With the
+HistoVAE submodule checked out (`git submodule update --init`), they also
+check the reference model's files against the model card. Optional checks
+need more:
 
 - `scripts/reference_mae.py <slide> <model> <dir>` (Python with numpy,
   Pillow, openslide-python, onnxruntime) writes reference errors computed
@@ -305,12 +316,14 @@ checks need more:
 - `EOVAE_ORT_LIB=… cargo test --release batch_runs_with_onnx_runtime --
   --ignored` runs the batch command with ONNX Runtime and the HistoVAE
   reference model (another model: `EOVAE_BATCH_MODEL`).
+  `scripts/fetch_onnxruntime.py --dest DIR` downloads the runtime the
+  packages bundle and prints the path to give `EOVAE_ORT_LIB`.
 
 ## Packaging
 
 ```sh
-python3 plugins/eovae/scripts/package_eop.py \
-    --library plugins/eovae/target/release/libeovae.so \
+python3 scripts/package_eop.py \
+    --library target/release/libeovae.so \
     --output dist/eovae-linux-x64.eop --fetch-ort
 ```
 
@@ -324,7 +337,8 @@ optional `onnxruntime/` folder; `--zstd` compresses it (eov 1.0 reads plain and
 zstd-compressed packages; the script uses Python 3.14's zstd module, the
 `zstandard` module or the `zstd` command). `--fetch-ort` downloads the
 pinned ONNX Runtime 1.28.3 for `--platform` (`linux-x64`, `linux-aarch64`,
-`osx-arm64`, `win-x64`, `win-arm64`; default: this machine) and
+`osx-arm64`, `win-x64`, `win-arm64`; default: this machine; Microsoft
+publishes none for Intel Macs, `osx-x64`) and
 `--ort-flavor` (`cpu`, `cuda12`, `cuda13`) and verifies its SHA-256;
 `--ort-archive` uses an archive you downloaded, `--ort-dir` (or
 `EOVAE_ORT_DIR`) a folder of libraries, and `--no-ort` bundles none. Only the files the runtime needs are staged, under
@@ -334,6 +348,29 @@ reproducible (`SOURCE_DATE_EPOCH`, default 0; compressed ones for a given
 zstd implementation). A Linux CPU package is about 30 MB, or about 9 MB
 with `--zstd`.
 
+## Releases
+
+CI (`.github/workflows/ci.yml`) checks formatting, Clippy with and without
+the `onnx` feature, the sidebar against eov's Slint (`scripts/check_ui.sh`)
+and the release scripts, and builds, tests and packages the plugin for
+Linux, macOS and Windows on x86_64 and arm64 as a release does
+(`build-eop.yml`): with the bundled runtime, the batch command also runs
+on the HistoVAE reference model. When the pinned runtime cannot be
+downloaded, CI packages none and says so in a warning; a release fails.
+
+`.github/workflows/release.yml` releases the dispatched commit:
+
+```sh
+scripts/dispatch-release-workflow.sh 1.1.1            # build against [package.metadata.eov] ref
+scripts/dispatch-release-workflow.sh 1.1.1 <eov-sha>  # or an eov commit whose tag does not exist yet
+```
+
+The version must match `Cargo.toml` and `plugin.toml`. The release has a
+zstd-compressed package per platform (`eovae-v<version>-<os>-<arch>.eop`,
+each with a `.sha256`), bundling the CPU build of ONNX Runtime except on
+macOS x86_64, and `release.toml`, which pins every package by SHA-256 for
+eov's installer and its official plugin catalog (`scripts/release.py`).
+
 ## Translations
 
 eovae follows the language of eov's interface. Its texts are written in
@@ -341,10 +378,12 @@ English and marked for translation (`tr!` in the Rust code, `@tr` in
 `ui/eovae-sidebar.slint`); the catalogs are
 `translations/<tag>/LC_MESSAGES/eovae.po` (`de`, `pt-BR`, `zh-Hant`, …),
 next to the template `translations/eovae.pot`, as `[i18n]` in
-`plugin.toml` declares. They are extracted and updated with
-`tools/i18n/i18n.py` in this repository (`python3 tools/i18n/i18n.py update
-eovae`; see [Translating eov](../../docs/translating.md)). Corrections are
-welcome: improve the catalog of your language and open a pull request.
+`plugin.toml` declares. They are extracted and updated with eov's
+`tools/i18n/i18n.py`, run in the eov checkout (`python3 tools/i18n/i18n.py
+update eovae`; see [Translating
+eov](https://github.com/eosin-platform/eov/blob/master/docs/translating.md)).
+Corrections are welcome: improve the catalog of your language and open a
+pull request.
 
 Translations need not be shortened to fit the sidebar: its texts wrap, and
 its buttons are as wide as their labels and go onto more lines when they do

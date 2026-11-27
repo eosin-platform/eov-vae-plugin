@@ -1,0 +1,270 @@
+name: Release
+
+# Builds, tests and packages the exact dispatched commit on every platform
+# (build-eop.yml), writes release.toml in the schema eov's installer reads,
+# and publishes a GitHub Release only once the draft holds exactly the
+# staged files; then checks the published tag and assets.
+#
+#   scripts/dispatch-release-workflow.sh VERSION [EOV_REF]
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 1.1.1 (must match Cargo.toml and plugin.toml)"
+        required: true
+        type: string
+      eov_ref:
+        description: "eov tag or commit to build against (default: [package.metadata.eov] ref in Cargo.toml)"
+        required: false
+        type: string
+
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Validate the release source
+    runs-on: ubuntu-24.04
+    outputs:
+      source_sha: ${{ steps.meta.outputs.source_sha }}
+      eov_source_sha: ${{ steps.meta.outputs.eov_source_sha }}
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      reuse_draft: ${{ steps.meta.outputs.reuse_draft }}
+    steps:
+      - name: Check out the dispatched source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Validate the version, the sources and that the release is new
+        id: meta
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Inputs reach the script only through the environment.
+          REQUESTED_VERSION: ${{ inputs.version }}
+          EOV_REF: ${{ inputs.eov_ref }}
+        run: |
+          set -euo pipefail
+          version="$REQUESTED_VERSION"
+          python3 scripts/release.py validate-source --version "$version"
+          tag="v$version"
+          source_sha="$GITHUB_SHA"
+
+          # The checkout keeps no credentials, so ask the API (only the
+          # validated SemVer reaches the jq filters).
+          existing_tags="$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/$tag" \
+            --jq "[.[] | select(.ref == \"refs/tags/$tag\")] | length")"
+          if [[ "$existing_tags" != "0" ]]; then
+            echo "tag '$tag' already exists" >&2
+            exit 1
+          fi
+
+          existing_releases="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq "[.[] | select(.tag_name == \"$tag\")]")"
+          existing_count="$(jq 'length' <<<"$existing_releases")"
+          reuse_draft="false"
+          if [[ "$existing_count" -gt 1 ]]; then
+            echo "several GitHub Releases exist for '$tag'" >&2
+            exit 1
+          elif [[ "$existing_count" -eq 1 ]]; then
+            existing_draft="$(jq -r '.[0].draft' <<<"$existing_releases")"
+            existing_target="$(jq -r '.[0].target_commitish' <<<"$existing_releases")"
+            if [[ "$existing_draft" != "true" ]]; then
+              echo "the GitHub Release '$tag' is already published" >&2
+              exit 1
+            fi
+            if [[ "$existing_target" != "$source_sha" ]]; then
+              echo "the draft '$tag' targets $existing_target, not $source_sha" >&2
+              exit 1
+            fi
+            reuse_draft="true"
+          fi
+
+          # Build against the pinned eov release, not eov's default branch.
+          eov_ref="$(python3 scripts/eov_ref.py | sed -n 's/^ref=//p')"
+          eov_source_sha="$(gh api "repos/eosin-platform/eov/commits/$eov_ref" --jq .sha)"
+          echo "building against eov $eov_ref ($eov_source_sha)"
+          {
+            echo "source_sha=$source_sha"
+            echo "eov_source_sha=$eov_source_sha"
+            echo "version=$version"
+            echo "tag=$tag"
+            echo "reuse_draft=$reuse_draft"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build
+    needs: prepare
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-eop.yml
+    with:
+      source_sha: ${{ needs.prepare.outputs.source_sha }}
+      eov_source_sha: ${{ needs.prepare.outputs.eov_source_sha }}
+      version: ${{ needs.prepare.outputs.version }}
+      tag: ${{ needs.prepare.outputs.tag }}
+
+  aggregate:
+    name: Stage the packages and write release.toml
+    needs: [prepare, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the exact source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ needs.prepare.outputs.source_sha }}
+          persist-credentials: false
+
+      - name: Download the packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: eovae-v*
+          path: artifacts
+
+      - name: Stage the packages and write release.toml
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          rm -rf release-files
+          python3 scripts/release.py manifest \
+            --version "$VERSION" \
+            --artifacts-dir artifacts \
+            --staging-dir release-files \
+            --output release-files/release.toml
+          find release-files -maxdepth 1 -type f -printf '%f %s\n' | sort
+
+      - name: Upload the release staging
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eovae-release-staging-${{ github.run_id }}
+          path: release-files
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish the GitHub Release
+    needs: [prepare, aggregate]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the exact source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ needs.prepare.outputs.source_sha }}
+          persist-credentials: false
+
+      - name: Download the release staging
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: eovae-release-staging-${{ github.run_id }}
+          path: release-files
+
+      - name: Create or update the draft release at the source commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REUSE_DRAFT: ${{ needs.prepare.outputs.reuse_draft }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "$REUSE_DRAFT" == "true" ]]; then
+            gh release upload "$TAG" release-files/* --clobber
+            exit 0
+          fi
+          ort_version="$(python3 -c 'import sys; sys.path.insert(0, "scripts"); import package_eop; print(package_eop.ORT_VERSION)')"
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          Reconstruction-error analysis with ONNX VAE models for eov. Research use only; not for diagnosis.
+
+          Install it with \`eov plugin install github.com/${GH_REPO}@${TAG}\`, or download the package for your platform and install it from eov's Plugins panel.
+
+          The packages bundle the CPU build of ONNX Runtime ${ort_version} with its licence and notices, except macOS x86_64: Microsoft no longer builds ONNX Runtime for Intel Macs, so install one there (for example Homebrew's \`onnxruntime\`). For CUDA, choose a GPU build of ONNX Runtime with **Model → Runtime…**. The HistoVAE reference model is not included; see the README.
+          EOF
+          gh release create "$TAG" \
+            --target "$SOURCE_SHA" \
+            --title "EOV VAE $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --draft \
+            release-files/*
+
+      - name: The draft targets the source commit and holds exactly the staged files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          RELEASE_SHA: ${{ needs.prepare.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+          tag="$RELEASE_TAG"
+          release_json="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq "[.[] | select(.tag_name == \"$tag\")][0]")"
+          [[ "$release_json" != "null" ]] || {
+            echo "the draft release $tag was not found" >&2
+            exit 1
+          }
+          [[ "$(jq -r '.draft' <<<"$release_json")" == "true" ]] || {
+            echo "the release $tag is not a draft" >&2
+            exit 1
+          }
+          draft_target="$(jq -r '.target_commitish' <<<"$release_json")"
+          [[ "$draft_target" == "$RELEASE_SHA" ]] || {
+            echo "the draft $tag targets $draft_target, not $RELEASE_SHA" >&2
+            exit 1
+          }
+          expected="$(find release-files -maxdepth 1 -type f -printf '%f\n' | sort)"
+          actual="$(jq -r '.assets[].name' <<<"$release_json" | sort)"
+          diff -u <(printf '%s\n' "$expected") <(printf '%s\n' "$actual")
+
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release edit "$TAG" --draft=false
+
+      - name: The published tag points at the source commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          RELEASE_SHA: ${{ needs.prepare.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+          ref_json="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/$RELEASE_TAG")"
+          object_sha="$(jq -r '.object.sha' <<<"$ref_json")"
+          if [[ "$(jq -r '.object.type' <<<"$ref_json")" == "tag" ]]; then
+            object_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/tags/$object_sha" --jq .object.sha)"
+          fi
+          [[ "$object_sha" == "$RELEASE_SHA" ]] || {
+            echo "the tag $RELEASE_TAG points at $object_sha, not $RELEASE_SHA" >&2
+            exit 1
+          }
+
+      - name: The published assets match release.toml
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          python3 scripts/release.py verify-assets \
+            --version "$VERSION" \
+            --manifest release-files/release.toml
+          curl --fail --location --silent --show-error --retry 3 \
+            "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/release.toml" \
+            | cmp - release-files/release.toml
