@@ -8,9 +8,9 @@ name: Build .eop packages
 # then uses one installed on the system). Where there is a runtime, the
 # batch command also runs with it and the HistoVAE reference model.
 #
-# A release fails when the pinned runtime cannot be downloaded; CI
-# (runtime_optional) then packages none, with a warning, so that an outage of
-# the download does not fail every build.
+# Only release.yml runs this, or someone by hand: CI builds no packages. A
+# release fails when the pinned runtime cannot be downloaded; a run by hand
+# with runtime_optional packages none instead, with a warning.
 #
 # Inputs reach shell steps through the environment, never through `${{ }}`
 # inside scripts.

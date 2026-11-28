@@ -352,11 +352,11 @@ with `--zstd`.
 
 CI (`.github/workflows/ci.yml`) checks formatting, Clippy with and without
 the `onnx` feature, the sidebar against eov's Slint (`scripts/check_ui.sh`)
-and the release scripts, and builds, tests and packages the plugin for
-Linux, macOS and Windows on x86_64 and arm64 as a release does
-(`build-eop.yml`): with the bundled runtime, the batch command also runs
-on the HistoVAE reference model. When the pinned runtime cannot be
-downloaded, CI packages none and says so in a warning; a release fails.
+and the release scripts, and runs the tests on Linux, macOS and Windows. It
+builds no packages. Only a release does, for Linux, macOS and Windows on
+x86_64 and arm64 (`build-eop.yml`), and with the bundled runtime it also
+runs the batch command on the HistoVAE reference model. A release fails
+when the pinned runtime cannot be downloaded.
 
 `.github/workflows/release.yml` releases the dispatched commit:
 
