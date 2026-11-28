@@ -29,6 +29,12 @@ def manifest(name: str) -> dict:
 
 VERSION = manifest("Cargo.toml")["package"]["version"]
 ENVIRONMENT = manifest("plugin.toml")["environment"]["version"]
+SOURCE = release.Source(
+    commit="1" * 40,
+    eov_ref="v1.1.0",
+    eov_commit="2" * 40,
+    plugin_api_tree="3" * 40,
+)
 
 
 def quietly(function, *args):
@@ -128,6 +134,14 @@ class ManifestTests(unittest.TestCase):
                 str(directory / "release-files"),
                 "--output",
                 str(directory / "release-files" / "release.toml"),
+                "--source-commit",
+                SOURCE.commit,
+                "--eov-ref",
+                SOURCE.eov_ref,
+                "--eov-commit",
+                SOURCE.eov_commit,
+                "--plugin-api-tree",
+                SOURCE.plugin_api_tree,
             ],
         )
 
@@ -147,6 +161,7 @@ class ManifestTests(unittest.TestCase):
             self.assertEqual(data["manifest"]["kind"], "plugin")
             self.assertEqual(data["plugin"]["id"], "eovae")
             self.assertEqual(data["plugin"]["environment"], ENVIRONMENT)
+            self.assertEqual(release.validate_source_table(data["source"]), SOURCE)
             for section, platform in PLATFORMS:
                 name = artifact_name(VERSION, platform)
                 entry = release.nested(data, section)
@@ -158,7 +173,19 @@ class ManifestTests(unittest.TestCase):
                 self.assertEqual(entry["version"], VERSION)
                 self.assertEqual(entry["environment"], ENVIRONMENT)
             plugin = release.validate_source(ROOT, VERSION)
-            release.check_manifest(data, plugin, VERSION)
+            release.check_manifest(data, plugin, VERSION, SOURCE)
+            # eov's release refuses a release.toml without [source] or with
+            # another one than the build.
+            text = (directory / "release-files" / "release.toml").read_text(encoding="utf-8")
+            for old, new, message in (
+                ("[source]", "[origin]", "no \\[source\\]"),
+                ("3" * 40, "4" * 40, "does not match the build"),
+                ("1" * 40, "short", "not a full git object id"),
+            ):
+                with self.subTest(message), self.assertRaisesRegex(ReleaseError, message):
+                    release.check_manifest(
+                        tomllib.loads(text.replace(old, new)), plugin, VERSION, SOURCE
+                    )
 
     def test_unexpected_missing_or_mismatched_artifacts_are_refused(self) -> None:
         def unexpected(artifacts: Path) -> None:
@@ -212,6 +239,29 @@ class EovRefTests(unittest.TestCase):
         pinned = manifest("Cargo.toml")["package"]["metadata"]["eov"]["ref"]
         self.assertEqual(eov_ref.resolve(ROOT, None), pinned)
         self.assertEqual(eov_ref.resolve(ROOT, ""), pinned)
+
+    def test_releases_build_against_an_exact_eov(self) -> None:
+        pinned = manifest("Cargo.toml")["package"]["metadata"]["eov"]["ref"]
+        self.assertEqual(eov_ref.release_ref(ROOT), pinned)
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            for ref, accepted in (
+                ("v1.1.1", True),
+                ("v1.2.0-rc.1", True),
+                ("0" * 40, True),
+                ("master", False),
+                ("1.1.1", False),
+                ("0" * 12, False),
+            ):
+                (directory / "Cargo.toml").write_text(
+                    f'[package]\nname = "x"\n\n[package.metadata.eov]\nref = "{ref}"\n'
+                )
+                with self.subTest(ref):
+                    if accepted:
+                        self.assertEqual(eov_ref.release_ref(directory), ref)
+                    else:
+                        with self.assertRaisesRegex(eov_ref.RefError, "exact eov"):
+                            eov_ref.release_ref(directory)
 
     def test_overrides_are_validated(self) -> None:
         self.assertEqual(eov_ref.resolve(ROOT, " v1.2.3 "), "v1.2.3")

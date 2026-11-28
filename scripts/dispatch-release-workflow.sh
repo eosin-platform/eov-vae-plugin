@@ -1,20 +1,33 @@
 #!/bin/bash
-# Dispatches the release workflow on master:
+# Runs the release workflow on the tag v<version>, which you push first: the
+# release is exactly the commit that tag points at, built against the eov tag
+# named by [package.metadata.eov] ref in its Cargo.toml (push that first).
 #
-#   scripts/dispatch-release-workflow.sh VERSION [EOV_REF]
-#
-# EOV_REF, an eov tag or commit, overrides [package.metadata.eov] ref in
-# Cargo.toml: e.g. the commit of an eov release whose tag does not exist yet.
+#   git tag v1.1.1 <commit> && git push origin v1.1.1
+#   scripts/dispatch-release-workflow.sh 1.1.1
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION=$1
-EOV_REF=${2:-}
+VERSION="${1:?usage: $0 <version>}"
+TAG="v$VERSION"
 REPO=eosin-platform/eov-vae-plugin
-args=(-f version="$VERSION")
-if [ -n "$EOV_REF" ]; then
-  args+=(-f eov_ref="$EOV_REF")
+
+remote="$(git ls-remote "https://github.com/$REPO" "refs/tags/$TAG" "refs/tags/$TAG^{}")"
+commit="$(awk -v ref="refs/tags/$TAG^{}" '$2 == ref { print $1 }' <<<"$remote")"
+if [[ -z "$commit" ]]; then
+  commit="$(awk -v ref="refs/tags/$TAG" '$2 == ref { print $1 }' <<<"$remote")"
 fi
-echo "Dispatching release workflow for $REPO version $VERSION"
+if [[ -z "$commit" ]]; then
+  echo "error: $REPO has no tag $TAG; tag the commit to release and push the tag first" >&2
+  exit 1
+fi
+if local_commit="$(git rev-parse -q --verify "refs/tags/$TAG^{commit}")" \
+  && [[ "$local_commit" != "$commit" ]]; then
+  echo "error: your $TAG is $local_commit, but $REPO's is $commit" >&2
+  exit 1
+fi
+
+echo "Dispatching the release workflow of $REPO on $TAG ($commit)"
 gh workflow run release.yml \
   --repo "$REPO" \
-  --ref master "${args[@]}"
+  --ref "$TAG" \
+  -f version="$VERSION"

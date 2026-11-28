@@ -358,18 +358,27 @@ x86_64 and arm64 (`build-eop.yml`), and with the bundled runtime it also
 runs the batch command on the HistoVAE reference model. A release fails
 when the pinned runtime cannot be downloaded.
 
-`.github/workflows/release.yml` releases the dispatched commit:
+Releases are tag-first: `.github/workflows/release.yml` releases the
+commit a pushed tag points at, built against the eov tag named by
+`[package.metadata.eov] ref` (push eov's tag first):
 
 ```sh
-scripts/dispatch-release-workflow.sh 1.1.1            # build against [package.metadata.eov] ref
-scripts/dispatch-release-workflow.sh 1.1.1 <eov-sha>  # or an eov commit whose tag does not exist yet
+git tag v1.1.1 && git push origin v1.1.1
+scripts/dispatch-release-workflow.sh 1.1.1   # runs release.yml on the tag
 ```
 
 The version must match `Cargo.toml` and `plugin.toml`. The release has a
 zstd-compressed package per platform (`eovae-v<version>-<os>-<arch>.eop`,
 each with a `.sha256`), bundling the CPU build of ONNX Runtime except on
 macOS x86_64, and `release.toml`, which pins every package by SHA-256 for
-eov's installer and its official plugin catalog (`scripts/release.py`).
+eov's installer and its official plugin catalog (`scripts/release.py`). Its
+`[source]` table records the plugin commit, the eov commit and the tree of
+eov's `plugin_api`, which eov's release checks before its catalog takes a
+plugin release. The release also signs `release.toml` with the official
+plugin key (`release.toml.minisig`, from the `release` environment's
+secrets) and checks it against the keys eov trusts before publishing;
+published releases are immutable. eov's `docs/releasing.md` has the whole
+order and the signing setup.
 
 ## Translations
 

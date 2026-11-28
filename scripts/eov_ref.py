@@ -8,6 +8,11 @@ branch, so unreleased API changes cannot leak into plugin builds. The
 `EOV_REF` environment variable overrides it (workflow input); it is
 validated, never interpolated into a shell.
 
+With `--release`, the ref is the one a release builds against: the
+configured ref alone (no override), which must name an exact eov, a release
+tag such as `v1.1.1` or a full commit id, never a branch. Tag eov before
+releasing the plugin, so that the tag exists.
+
 Output (for `$GITHUB_OUTPUT`): `ref=<ref>`
 """
 
@@ -21,6 +26,10 @@ import tomllib
 from pathlib import Path
 
 REF_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$")
+RELEASE_TAG_RE = re.compile(
+    r"^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
+)
+COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
 class RefError(Exception):
@@ -51,12 +60,30 @@ def resolve(root: Path, override: str | None) -> str:
     return configured_ref(root)
 
 
+def release_ref(root: Path) -> str:
+    ref = configured_ref(root)
+    if RELEASE_TAG_RE.fullmatch(ref) is None and COMMIT_RE.fullmatch(ref) is None:
+        raise RefError(
+            f"a release builds against an exact eov, but [package.metadata.eov] ref "
+            f"is {ref!r}: name an eov release tag such as v1.1.1 or a full commit id"
+        )
+    return ref
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument(
+        "--release",
+        action="store_true",
+        help="the exact eov a release builds against (no EOV_REF override)",
+    )
     args = parser.parse_args(argv)
     try:
-        ref = resolve(args.root, os.environ.get("EOV_REF"))
+        if args.release:
+            ref = release_ref(args.root)
+        else:
+            ref = resolve(args.root, os.environ.get("EOV_REF"))
     except RefError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
