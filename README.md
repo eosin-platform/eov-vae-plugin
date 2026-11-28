@@ -1,5 +1,9 @@
 # eovae: VAE reconstruction-error analysis for eov
 
+[![CI](https://github.com/eosin-platform/eov-vae-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/eosin-platform/eov-vae-plugin/actions/workflows/ci.yml)
+[![Release](https://github.com/eosin-platform/eov-vae-plugin/actions/workflows/release.yml/badge.svg)](https://github.com/eosin-platform/eov-vae-plugin/actions/workflows/release.yml)
+[![License: MIT OR Apache-2.0 OR GPL-3.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0%20OR%20GPL--3.0-0366d6)](https://github.com/eosin-platform/eov-vae-plugin#license)
+
 eovae runs an ONNX autoencoder (such as [HistoVAE](HistoVAE/)) over a slide
 and shows where the reconstruction differs from the tissue: unusual tissue
 reconstructs worse. It is a research tool, **not for diagnosis**.
