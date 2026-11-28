@@ -417,3 +417,8 @@ the language.
 `src/onnx_scan.rs`, `src/run.rs`, `src/slide.rs`, `src/results.rs`,
 `src/db.rs`, `src/render.rs`, `src/resample.rs`, `src/png.rs`,
 `src/stats.rs`.
+
+## License
+
+This repository is tri-licensed under MIT, Apache-2.0 or GPL-3.0, at your
+option; see `LICENSE-MIT`, `LICENSE-APACHE-2.0` and `LICENSE-GPLv3`.
