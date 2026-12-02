@@ -308,7 +308,6 @@ pub struct State {
     pub sidebar: Option<Surface>,
     /// Pending dialog request ids.
     pub model_dialog: Option<String>,
-    pub runtime_dialog: Option<String>,
     pub export_dialog: Option<(String, FileId)>,
     pub clear_confirm: Option<String>,
     pub hover: Option<(FileId, TileCoord)>,
@@ -351,7 +350,6 @@ impl State {
             auto_hint: None,
             sidebar: None,
             model_dialog: None,
-            runtime_dialog: None,
             export_dialog: None,
             clear_confirm: None,
             hover: None,
@@ -479,7 +477,6 @@ pub fn engine_request_for(config: &Config, model: &Arc<ModelInfo>) -> EngineRequ
         threads: config.effective_threads(),
         tf32: config.tf32,
         batch_size: config.batch_size,
-        runtime_path: config.runtime_path.as_ref().map(PathBuf::from),
     }
 }
 
@@ -1319,13 +1316,10 @@ impl<B: Backend> Core<B> {
     // -- dialogs ------------------------------------------------------------------
 
     fn on_dialog(self: &Arc<Self>, request_id: &str, paths: Vec<String>) -> Result<(), String> {
-        let (model, runtime, export) = {
+        let (model, export) = {
             let mut state = lock(&self.state);
             let model = (state.model_dialog.as_deref() == Some(request_id))
                 .then(|| state.model_dialog.take())
-                .flatten();
-            let runtime = (state.runtime_dialog.as_deref() == Some(request_id))
-                .then(|| state.runtime_dialog.take())
                 .flatten();
             let export = state
                 .export_dialog
@@ -1335,25 +1329,13 @@ impl<B: Backend> Core<B> {
             if export.is_some() {
                 state.export_dialog = None;
             }
-            (model.is_some(), runtime.is_some(), export)
+            (model.is_some(), export)
         };
         let Some(path) = paths.into_iter().next() else {
             return Ok(());
         };
         if model {
             self.load_model(PathBuf::from(path), true);
-        } else if runtime {
-            let mut state = lock(&self.state);
-            state.config.runtime_path = Some(path);
-            state.touch_config();
-            drop(state);
-            self.host.notify(
-                NotifyLevel::Info,
-                tr!(
-                    "The ONNX Runtime library is used from the next start of eov if a runtime is already loaded."
-                ),
-            );
-            self.prebuild_engine();
         } else if let Some(file_id) = export {
             self.spawn("export", move |core| {
                 core.export_csv(file_id, PathBuf::from(path))

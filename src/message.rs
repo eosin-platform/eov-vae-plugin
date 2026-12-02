@@ -36,7 +36,7 @@ impl Message {
         }
     }
 
-    /// A text that is the same in every language: eov's, ONNX Runtime's
+    /// A text that is the same in every language: eov's, tract's, CUDA's
     /// or the system's own words (which are English), a name.
     pub fn plain(text: impl Into<String>) -> Self {
         let english = text.into();
@@ -102,12 +102,12 @@ mod tests {
 
     #[test]
     fn in_english_both_forms_are_the_same() {
-        let inner = Message::plain("libonnxruntime.so: not found");
-        let outer = Message::new(move || format!("ONNX Runtime could not be loaded: {inner}"));
+        let inner = Message::plain("libcudnn.so.9: not found");
+        let outer = Message::new(move || format!("CUDA could not be loaded: {inner}"));
         assert_eq!(outer.shown(), outer.english);
         assert_eq!(
             outer.english,
-            "ONNX Runtime could not be loaded: libonnxruntime.so: not found"
+            "CUDA could not be loaded: libcudnn.so.9: not found"
         );
         assert_eq!(outer.to_string(), outer.english);
         assert_eq!(cancelled(), Message::plain("cancelled"));

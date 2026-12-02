@@ -694,7 +694,8 @@ pub fn inspect(path: &Path, cancel: &AtomicBool) -> Result<ModelInfo, Message> {
         }
     })?;
 
-    // External weights must sit next to the model, as ONNX Runtime expects.
+    // External weights must sit next to the model, where the ONNX format
+    // (and tract) expects them.
     let directory = path.parent().unwrap_or(Path::new("."));
     let mut files = vec![path.to_path_buf()];
     for location in &summary.external_data {

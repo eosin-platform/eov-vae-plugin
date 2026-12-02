@@ -1,6 +1,6 @@
 //! Plugin-level tests: the real plugin against the API's mock host, with a
 //! synthetic slide served by the mock region reader and the test inference
-//! backend (no ONNX Runtime needed).
+//! backend (no inference engine needed).
 
 use crate::Eovae;
 use crate::engine::testing::TestBackend;
@@ -176,13 +176,14 @@ fn setup() -> Setup {
     setup_with("vae.onnx", json!({"device": "cpu"}), Reads::Slide)
 }
 
-fn wait_until(what: &str, mut condition: impl FnMut() -> bool) {
+fn wait_until(what: &str, condition: impl FnMut() -> bool) {
+    wait_within(what, Duration::from_secs(20), condition);
+}
+
+fn wait_within(what: &str, limit: Duration, mut condition: impl FnMut() -> bool) {
     let started = Instant::now();
     while !condition() {
-        assert!(
-            started.elapsed() < Duration::from_secs(20),
-            "timed out waiting for {what}"
-        );
+        assert!(started.elapsed() < limit, "timed out waiting for {what}");
         std::thread::sleep(Duration::from_millis(20));
     }
 }
@@ -1390,6 +1391,16 @@ fn run_batch<P: Plugin>(
     given: Value,
     out: &Path,
 ) -> BatchFinishArgs {
+    run_batch_within(harness, run_id, given, out, Duration::from_secs(20))
+}
+
+fn run_batch_within<P: Plugin>(
+    harness: &TestHarness<P>,
+    run_id: &str,
+    given: Value,
+    out: &Path,
+    limit: Duration,
+) -> BatchFinishArgs {
     let file = harness.state().snapshot.files[0].clone();
     let params = batch_params(harness, given);
     harness
@@ -1405,7 +1416,7 @@ fn run_batch<P: Plugin>(
         })
         .unwrap();
     let mut finished = None;
-    wait_until("the slide's result", || {
+    wait_within("the slide's result", limit, || {
         finished = harness
             .state()
             .batch_finished
@@ -1514,7 +1525,7 @@ fn a_batch_run_writes_tile_scores_a_heat_map_and_a_summary() {
         summary["device"]["batch_size"], 4,
         "the model's fixed batch"
     );
-    assert_eq!(summary["onnx_runtime"], "test");
+    assert_eq!(summary["inference_runtime"], "test");
     assert_eq!(summary["model"]["file"], "vae.onnx");
     assert_eq!(summary["model"]["sha256"].as_str().unwrap().len(), 64);
     assert_eq!(summary["preprocessing"]["source"], "model metadata");
@@ -1667,15 +1678,14 @@ fn shutting_down_ends_a_running_batch_slide() {
     );
 }
 
-/// `analyze` with ONNX Runtime and the HistoVAE reference model:
-/// `EOVAE_ORT_LIB=/path/to/libonnxruntime.so.1 cargo test --release
-/// batch_runs_with_onnx_runtime -- --ignored` (another model:
-/// `EOVAE_BATCH_MODEL`).
+/// `analyze` with tract and the HistoVAE reference model, on the CPU:
+/// `cargo test --release batch_runs_with_the_reference_model -- --ignored`
+/// (another model: `EOVAE_BATCH_MODEL`; on CUDA: `EOVAE_BATCH_DEVICE=cuda`).
 #[cfg(feature = "onnx")]
 #[test]
-#[ignore = "needs ONNX Runtime (EOVAE_ORT_LIB) and the HistoVAE reference model"]
-fn batch_runs_with_onnx_runtime() {
-    type Real = TestHarness<Eovae<crate::ort_backend::OrtBackend>>;
+#[ignore = "slow: runs the HistoVAE reference model"]
+fn batch_runs_with_the_reference_model() {
+    type Real = TestHarness<Eovae<crate::tract_backend::TractBackend>>;
     let model = std::env::var_os("EOVAE_BATCH_MODEL")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
@@ -1687,9 +1697,10 @@ fn batch_runs_with_onnx_runtime() {
     write_fixtures(dir.path(), "unused.onnx");
     let mut init = test_init("eovae");
     init.headless = true;
+    let device = std::env::var("EOVAE_BATCH_DEVICE").unwrap_or_else(|_| "cpu".into());
     init.settings.insert(
         "config".into(),
-        json!({"model_path": model.to_string_lossy(), "device": "cpu"}),
+        json!({"model_path": model.to_string_lossy(), "device": device}),
     );
     let (host, requests) = mock_host(dir.path(), Reads::Slide);
     {
@@ -1708,15 +1719,17 @@ fn batch_runs_with_onnx_runtime() {
         .unwrap();
     let out = tempfile::tempdir().unwrap();
     let started = Instant::now();
-    let finish = run_batch(&harness, "analyze-1", json!({}), out.path());
+    // tract's CPU path takes about 40 s on a 16-core machine.
+    let limit = Duration::from_secs(900);
+    let finish = run_batch_within(&harness, "analyze-1", json!({}), out.path(), limit);
     assert!(finish.ok, "{finish:?}");
     let summary = &finish.summary;
     println!(
-        "{} tiles in {:.1} s on {}, ONNX Runtime {}: MAE mean {}",
+        "{} tiles in {:.1} s on {}, {}: MAE mean {}",
         summary["tiles"]["analysed"],
         started.elapsed().as_secs_f64(),
         summary["device"]["label"],
-        summary["onnx_runtime"],
+        summary["inference_runtime"],
         summary["scores"]["mean"]
     );
     // 256 px of 0.227 µm are 290.56 level-0 px: 15×8 tiles, 7 tissue
@@ -1729,11 +1742,10 @@ fn batch_runs_with_onnx_runtime() {
     assert_eq!(summary["resolution"]["resampled"], true);
     assert_eq!(summary["resolution"]["mismatched"], false);
     assert_eq!(summary["model"]["card"], "HistoVAE reference (CAMELYON17)");
-    assert!(
-        summary["onnx_runtime"]
-            .as_str()
-            .is_some_and(|v| v.starts_with("1.")),
-        "{summary}"
+    assert_eq!(summary["device"]["used"], device, "{summary}");
+    assert_eq!(
+        summary["inference_runtime"],
+        format!("tract {}", crate::tract_backend::TRACT_VERSION)
     );
     let mean = summary["scores"]["mean"].as_f64().unwrap();
     assert!(mean > 0.0 && mean < 0.5, "{mean}");

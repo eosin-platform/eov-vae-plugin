@@ -13,8 +13,8 @@
 //!   in the summary and in the PNG's text chunks);
 //! - `summary.json`: the score distribution and tile counts, and the run's
 //!   provenance: model file and SHA-256 (with its external weights),
-//!   preprocessing, level and µm/px, device and precision, ONNX Runtime and
-//!   plugin versions, warnings. The same summary goes into eov's
+//!   preprocessing, level and µm/px, device and precision, inference
+//!   runtime (tract) and plugin versions, warnings. The same summary goes into eov's
 //!   `batch.json`.
 //!
 //! The sidebar's settings apply (model, device, batch size, threads, TF32,
@@ -855,7 +855,7 @@ fn analyze_slide<B: Backend>(
             "batch_size": model.fixed_batch.unwrap_or(config.batch_size),
             "threads": config.effective_threads(),
         },
-        "onnx_runtime": core.backend.runtime_version(),
+        "inference_runtime": core.backend.runtime_version(),
         "tiles": {
             "cols": grid.cols,
             "rows": grid.rows,

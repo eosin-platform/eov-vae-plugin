@@ -14,11 +14,8 @@ __pycache__/
 *.pyc
 /.venv/
 
-# Models and ONNX Runtime libraries kept here for local runs (the reference
-# model lives in the HistoVAE submodule)
+# Models kept here for local runs (the reference model lives in the
+# HistoVAE submodule)
 /*.onnx
 /*.onnx.data
 /*.eovae.json
-/onnxruntime*/
-libonnxruntime*
-onnxruntime*.dll

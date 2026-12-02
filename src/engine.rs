@@ -1,5 +1,5 @@
 //! Inference engines, behind a trait so the analysis pipeline and its tests
-//! do not depend on ONNX Runtime.
+//! do not depend on the inference engine (tract).
 //!
 //! The inference device is chosen independently of the viewer's render
 //! backend (VAE-8): [`DevicePreference::Auto`] tries CUDA and falls back to
@@ -9,7 +9,7 @@ use crate::message::Message;
 use crate::model::ModelInfo;
 use eov_plugin_api::i18n::tr;
 use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
@@ -111,16 +111,13 @@ impl EngineInfo {
     }
 }
 
-/// Why `Auto` runs on the CPU with an ONNX Runtime built without CUDA, in
-/// English, as batch summaries record it ([`no_cuda_support`]).
-pub const NO_CUDA_SUPPORT: &str =
-    "this ONNX Runtime has no CUDA support (use the GPU build; see the README)";
+/// Why `Auto` runs on the CPU in a build without CUDA (macOS, Windows on
+/// Arm), in English, as batch summaries record it ([`no_cuda_support`]).
+pub const NO_CUDA_SUPPORT: &str = "this eovae build has no CUDA support";
 
-/// Why `Auto` runs on the CPU with an ONNX Runtime built without CUDA.
+/// Why `Auto` runs on the CPU in a build without CUDA.
 pub fn no_cuda_support() -> Message {
-    Message::new(|| {
-        tr!("this ONNX Runtime has no CUDA support (use the GPU build; see the README)")
-    })
+    Message::new(|| tr!("this eovae build has no CUDA support"))
 }
 
 /// One batch of results.
@@ -177,9 +174,6 @@ pub struct EngineRequest {
     pub tf32: bool,
     /// Batch size used for dynamic-batch models (and the warm-up run).
     pub batch_size: usize,
-    /// A user-chosen ONNX Runtime library (or folder), tried first. The
-    /// runtime is loaded once per process.
-    pub runtime_path: Option<PathBuf>,
 }
 
 impl EngineRequest {
@@ -203,16 +197,15 @@ impl EngineRequest {
     }
 }
 
-/// Creates engines. Implemented by the ONNX Runtime backend and by test
-/// doubles.
+/// Creates engines. Implemented by the tract backend and by test doubles.
 pub trait Backend: Send + Sync + 'static {
-    /// `plugin_root` is the extracted package (bundled runtimes live there).
+    /// `plugin_root` is the extracted package.
     fn new(plugin_root: &Path) -> Self
     where
         Self: Sized;
 
     /// Builds (and warms up) an engine. Runs on a worker thread; `status`
-    /// reports progress to the user ("Loading ONNX Runtime", "Warming up
+    /// reports progress to the user ("Building CUDA session", "Warming up
     /// CUDA"). Gives up soon after any `stop` flag is set.
     fn create(
         &self,

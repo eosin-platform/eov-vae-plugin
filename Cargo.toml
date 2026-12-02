@@ -24,10 +24,11 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 default = ["onnx"]
-# ONNX Runtime inference. ONNX Runtime itself is loaded at run time (see the
-# README); without this feature the plugin builds and its tests run with no
-# ONNX Runtime at all, and every model reports that inference is unavailable.
-onnx = ["dep:ort", "dep:libloading"]
+# Inference with tract, compiled into the plugin (CUDA through tract-cuda on
+# Linux and Windows x86_64; see the README). Without this feature the plugin
+# builds and its tests run with no inference engine at all, and every model
+# reports that inference is unavailable.
+onnx = ["dep:tract-onnx", "dep:tract-linalg", "dep:tract-cuda", "dep:libloading"]
 
 [dependencies]
 # From the eov checkout this plugin sits in (plugins/vae), or the one CI
@@ -36,23 +37,24 @@ eov-plugin-api = { path = "../../plugin_api", version = "1.1" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
-half = "2"
 # Persistent result cache (statically linked SQLite).
 rusqlite = { version = "0.43", features = ["bundled"] }
 # Optional compression of cached reconstructions.
 miniz_oxide = "0.8"
-# `load-dynamic`: the ONNX Runtime library is opened at run time, never
-# linked, so one build works with CPU and GPU runtimes. `api-22` accepts
-# ONNX Runtime 1.22 and newer.
-ort = { version = "=2.0.0-rc.13", default-features = false, features = [
-    "std",
-    "load-dynamic",
-    "api-22",
-    "cuda",
-    "half",
-], optional = true }
-# Reads the loaded runtime's version for run manifests (ort's own loader).
+# tract, Sonos's ONNX inference engine (MIT OR Apache-2.0). The crates are
+# pinned to one release: TRACT_VERSION in src/tract_backend.rs names it.
+tract-onnx = { version = "=0.23.11", optional = true }
+# `multithread-mm`: CPU inference on more than one thread.
+tract-linalg = { version = "=0.23.11", features = ["multithread-mm"], optional = true }
+# Preloads CUDA and cuDNN from configured folders for tract-cuda.
 libloading = { version = "0.9", optional = true }
+
+# CUDA inference. tract-cuda opens the NVIDIA libraries at run time and
+# compiles its kernels with NVRTC on first use, so building needs no CUDA
+# toolkit and one build runs with or without a GPU. `cuda-13000` binds the
+# CUDA 13 libraries (CUDA_MAJOR in src/tract_backend.rs).
+[target.'cfg(any(target_os = "linux", all(target_os = "windows", target_arch = "x86_64")))'.dependencies]
+tract-cuda = { version = "=0.23.11", default-features = false, features = ["cuda-13000"], optional = true }
 
 [dev-dependencies]
 tempfile = "3"
