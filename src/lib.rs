@@ -1,16 +1,17 @@
 //! eovae: reconstruction-error ("VAE anomaly") analysis for eov.
 //!
 //! The plugin reads slide tiles through the host, runs an ONNX
-//! autoencoder on them and shows where the reconstruction differs from the
-//! slide: a whole-slide error map, the reconstruction itself and per-pixel
-//! differences (as host-drawn overlay rasters), with error statistics, the
-//! highest-error regions and CSV export. Research use only.
+//! autoencoder on them (with tract, on CUDA or the CPU) and shows where the
+//! reconstruction differs from the slide: a whole-slide error map, the
+//! reconstruction itself and per-pixel differences (as host-drawn overlay
+//! rasters), with error statistics, the highest-error regions and CSV
+//! export. Research use only.
 //!
 //! Module map:
 //! - [`plugin`]: state, host events, model loading, engines and jobs;
 //!   [`presenter`] pushes what is visible; [`sidebar`] is the panel.
 //! - [`pipeline`] runs a job; [`engine`] is the inference interface and
-//!   `ort_backend` its ONNX Runtime implementation (feature `onnx`).
+//!   `tract_backend` its tract implementation (feature `onnx`).
 //! - [`batch`] is the headless `analyze` command (`eov batch run`).
 //! - [`message`] keeps errors in the interface's language and in English
 //!   (eov's log and batch output are English).
@@ -26,8 +27,6 @@ pub mod engine;
 pub mod message;
 pub mod model;
 pub mod onnx_scan;
-#[cfg(feature = "onnx")]
-pub mod ort_backend;
 pub mod pipeline;
 pub mod plugin;
 pub mod png;
@@ -40,6 +39,8 @@ pub mod sidebar;
 pub mod slide;
 pub mod stats;
 pub mod tiling;
+#[cfg(feature = "onnx")]
+pub mod tract_backend;
 
 #[cfg(test)]
 mod tests;
@@ -73,7 +74,7 @@ impl<B: Backend> Plugin for Eovae<B> {
     }
 }
 
-/// A backend for builds without ONNX Runtime support.
+/// A backend for builds without an inference engine.
 pub struct NoRuntime;
 
 impl Backend for NoRuntime {
@@ -88,7 +89,7 @@ impl Backend for NoRuntime {
         _stop: &[Arc<std::sync::atomic::AtomicBool>],
     ) -> Result<Box<dyn engine::InferenceEngine>, message::Message> {
         Err(message::Message::new(|| {
-            tr!("this eovae build has no ONNX Runtime support (built without the `onnx` feature)")
+            tr!("no inference runtime in this build")
         }))
     }
 
@@ -98,7 +99,7 @@ impl Backend for NoRuntime {
 }
 
 #[cfg(feature = "onnx")]
-pub type EovaePlugin = Eovae<ort_backend::OrtBackend>;
+pub type EovaePlugin = Eovae<tract_backend::TractBackend>;
 #[cfg(not(feature = "onnx"))]
 pub type EovaePlugin = Eovae<NoRuntime>;
 

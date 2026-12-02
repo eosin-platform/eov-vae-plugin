@@ -4,7 +4,7 @@
 //!
 //! It decodes the protobuf wire format directly and skips large fields
 //! (weights embedded in `raw_data`) by seeking, so inspecting a model never
-//! needs ONNX Runtime, `protoc` or the whole file in memory.
+//! needs the inference engine, `protoc` or the whole file in memory.
 
 use std::collections::BTreeMap;
 use std::fmt;

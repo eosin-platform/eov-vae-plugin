@@ -255,13 +255,12 @@ jobs:
             gh release upload "$TAG" release-files/* --clobber
             exit 0
           fi
-          ort_version="$(python3 -c 'import sys; sys.path.insert(0, "scripts"); import package_eop; print(package_eop.ORT_VERSION)')"
           cat > "$RUNNER_TEMP/notes.md" <<EOF
           Reconstruction-error analysis with ONNX VAE models for eov. Research use only; not for diagnosis.
 
           Install it with \`eov plugin install github.com/${GH_REPO}@${TAG}\`, or download the package for your platform and install it from eov's Plugins panel.
 
-          The packages bundle the CPU build of ONNX Runtime ${ort_version} with its licence and notices, except macOS x86_64: Microsoft no longer builds ONNX Runtime for Intel Macs, so install one there (for example Homebrew's \`onnxruntime\`). For CUDA, choose a GPU build of ONNX Runtime with **Model → Runtime…**. The HistoVAE reference model is not included; see the README.
+          Inference runs on [tract](https://github.com/sonos/tract), built into the plugin: there is no runtime to install. CUDA (Linux and Windows x86_64) needs an NVIDIA driver for CUDA 13 with the CUDA 13 runtime, cuBLAS, NVRTC and cuDNN 9, plus the CUDA headers the first time it builds its kernels; see the README. Elsewhere, and without CUDA, eovae runs on the CPU, much more slowly. The HistoVAE reference model is not included; see the README.
           EOF
           # --verify-tag: release the pushed tag; never create one.
           gh release create "$TAG" \

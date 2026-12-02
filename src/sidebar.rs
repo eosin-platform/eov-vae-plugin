@@ -1017,32 +1017,6 @@ pub fn callback<B: Backend>(
                 .map_err(String::from)?;
             lock(&core.state).model_dialog = Some(id);
         }
-        "choose-runtime" => {
-            // Versioned Linux names (libonnxruntime.so.1.28.3) defeat an
-            // extension filter, so Linux lists every file.
-            let filters = if cfg!(target_os = "windows") {
-                vec![FileFilter {
-                    name: "ONNX Runtime".into(),
-                    extensions: vec!["dll".into()],
-                }]
-            } else if cfg!(target_os = "macos") {
-                vec![FileFilter {
-                    name: "ONNX Runtime".into(),
-                    extensions: vec!["dylib".into()],
-                }]
-            } else {
-                Vec::new()
-            };
-            let id = core
-                .host
-                .open_file_dialog(FileDialogArgs {
-                    title: Some(tr!("Choose the ONNX Runtime library")),
-                    filters,
-                    ..Default::default()
-                })
-                .map_err(String::from)?;
-            lock(&core.state).runtime_dialog = Some(id);
-        }
         "clear-model" => core.clear_model(),
         "download-model" => core.download_model(),
         "download-url-committed" => {

@@ -44,8 +44,6 @@ impl Default for Sections {
 pub struct Config {
     /// The model to load at start-up.
     pub model_path: Option<String>,
-    /// A user-chosen ONNX Runtime library or folder.
-    pub runtime_path: Option<String>,
     pub device: DevicePreference,
     /// Inference threads; 0 = every core.
     pub threads: usize,
@@ -78,7 +76,6 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             model_path: None,
-            runtime_path: None,
             download_url: None,
             download_sha256: None,
             device: DevicePreference::Auto,
@@ -129,7 +126,6 @@ impl Config {
             self.resolution = Resolution::Auto;
         }
         self.model_path = self.model_path.filter(|p| !p.trim().is_empty());
-        self.runtime_path = self.runtime_path.filter(|p| !p.trim().is_empty());
         self.download_url = Self::parse_download_url(self.download_url.as_deref().unwrap_or(""));
         self.download_sha256 = self
             .download_sha256

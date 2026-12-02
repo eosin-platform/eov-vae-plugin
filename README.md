@@ -4,7 +4,7 @@
 [![Release](https://github.com/eosin-platform/eov-vae-plugin/actions/workflows/release.yml/badge.svg)](https://github.com/eosin-platform/eov-vae-plugin/actions/workflows/release.yml)
 [![License: MIT OR Apache-2.0 OR GPL-3.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0%20OR%20GPL--3.0-0366d6)](https://github.com/eosin-platform/eov-vae-plugin#license)
 
-**NOTICE: release is currently pending. EOV depends on [microsoft/onnxruntime](https://github.com/microsoft/onnxruntime) via the [`ort`](https://crates.io/crates/ort) crate, which was yanked by Microsoft on November 17, 2026 citing vague security concerns (and widely speculated to be the result of a supply chain attack). Microsoft has not elaborated on the degree of exposure, so it is unclear if the risk is isolated to prebuilt binaries or if the code itself contains malicious exploits. Therefore, while recent clones of onnxruntime are still available, and in spite of the fact that estimated risk of them containing malicious code is very low, eovae will not build against them out of an abundance of caution. You are always welcome to manually build this plugin with an onnxruntime of your choice. Official releases will resume following the conclusion of Microsoft's audit and the restoration of its official onnxruntime repository. If this does not occur by December 17, 2026, we will evaluate [alternative backends for ort](https://ort.pyke.io/backends). Thank you for your patience.**
+**NOTICE: eovae no longer depends on Microsoft's [onnxruntime](https://github.com/microsoft/onnxruntime).** Microsoft took the onnxruntime repository down on November 17, 2026, citing vague security concerns, and has not said how far the exposure goes. eovae now runs models on [tract](https://github.com/sonos/tract), Sonos's ONNX inference engine, which is written in Rust and built into the plugin, with CUDA through tract-cuda (see [Inference and CUDA](#inference-and-cuda)).
 
 eovae runs an ONNX autoencoder (such as [HistoVAE](HistoVAE/)) over a slide
 and shows where the reconstruction differs from the tissue: unusual tissue
@@ -226,7 +226,8 @@ writes into `DIR/<slide>/`:
   resampled (and the level-0 pixels per model pixel along x and y) and the
   ratio to the model's; the device asked
   for and used, its precision and any CPU fallback, the batch size and
-  threads; the ONNX Runtime and plugin versions; the run key; warnings. The
+  threads; the inference runtime (`inference_runtime`, e.g. `tract 0.23.11`)
+  and plugin versions; the run key; warnings. The
   same summary goes into eov's `DIR/batch.json`, with eov's version, the
   plugin package's SHA-256 and the parameters.
 
@@ -257,26 +258,42 @@ eov batch run eovae:analyze cohort/ --out results/ \
     --param device=cuda --param heat_range=0,0.05
 ```
 
-## ONNX Runtime and CUDA
+## Inference and CUDA
 
-eovae opens ONNX Runtime (1.22 or newer) when the first model loads, from the
-first of:
+eovae runs models with [tract](https://github.com/sonos/tract) 0.23.11,
+Sonos's ONNX inference engine, compiled into the plugin: there is no runtime
+to install or choose. Models run as published: external weights, PyTorch's
+GroupNorm exports, fixed or dynamic batches.
 
-1. `EOVAE_ORT_LIB` (or `ORT_DYLIB_PATH`): a library file;
-2. the library chosen with **Model → Runtime…** (a runtime already loaded in
-   this session stays until eov restarts);
-3. `onnxruntime/` in the plugin package (official packages bundle 1.28.3);
-4. the system library search path (`libonnxruntime.so.1`,
-   `libonnxruntime.dylib`, `onnxruntime.dll`).
+**CUDA** (tract-cuda, in the Linux and Windows x86_64 builds) is used only
+when selected, or with Auto. It needs:
 
-CUDA is used only when selected (or with Auto) and only if the runtime has
-the CUDA provider (the `cuda12`/`cuda13` builds). CUDA and cuDNN are never
-bundled; they come from the system. eovae preloads them from
-`EOVAE_CUDA_LIB_DIR` and `EOVAE_CUDNN_LIB_DIR` (or `CUDA_PATH`/`CUDA_HOME`)
-when set, and otherwise relies on the normal library search path. With Auto,
-any CUDA problem falls back to the CPU and the sidebar says why; with CUDA
-selected, the problem is shown instead. The first CUDA run is a short
-warm-up (the cuDNN algorithm search is heuristic).
+- an NVIDIA driver for CUDA 13 (R580 or newer on Linux; CUDA 13 supports
+  Turing and newer GPUs);
+- the CUDA 13 runtime, cuBLAS and NVRTC libraries, and cuDNN 9 for CUDA 13.
+  They are never bundled. eovae preloads them from `EOVAE_CUDA_LIB_DIR` and
+  `EOVAE_CUDNN_LIB_DIR` (or the toolkit `CUDA_PATH` or `CUDA_HOME` names)
+  when set, and otherwise relies on the normal library search path. The
+  NVIDIA packages of a Python environment work too, for example
+  `EOVAE_CUDNN_LIB_DIR=…/site-packages/nvidia/cudnn/lib`;
+- the first time on a machine, the CUDA toolkit's headers (`cuda_fp16.h` and
+  CCCL: NVIDIA's `cuda-cudart-dev-13-N` and `cuda-cccl-13-N` packages on
+  Debian and Ubuntu, or a full toolkit), found through `CUDA_HOME`,
+  `CUDA_PATH` or `/usr/local/cuda`. tract compiles its kernels with NVRTC
+  then (about 30 s) and keeps them in the user's cache folder
+  (`~/.cache/tract`, or under `XDG_CACHE_HOME`; `%LOCALAPPDATA%` on
+  Windows), so later engines start in a fraction of a second.
+
+With Auto, any CUDA problem falls back to the CPU and the sidebar says why;
+with CUDA selected, the problem is shown instead. A CUDA engine is warmed up
+with one batch before its first job. On an RTX 5090, HistoVAE runs at about
+310 tiles/s in float32 (about 395 with TF32), and its per-tile errors agree
+with PyTorch's to about 4e-6, relative (about 1 % with TF32).
+
+**On the CPU** (macOS, Windows on Arm, computers without CUDA) tract is much
+slower: about 2 tiles/s for HistoVAE on a 16-core desktop. Its GroupNorm also
+sums in single precision, so per-tile errors differ from PyTorch's by up to
+about 3 % (relative).
 
 ## Building
 
@@ -294,65 +311,61 @@ A checkout of this repository on its own needs an eov `plugin_api` folder
 placed two folders above it; CI uses the one of the eov release named by
 `[package.metadata.eov] ref` in `Cargo.toml`. eovae is its own Cargo
 workspace (eov's workspace does not include it). The default `onnx` feature
-adds the ONNX Runtime backend; `--no-default-features` builds a plugin
-without inference.
+adds inference (tract, and tract-cuda on Linux and Windows x86_64; building
+needs no CUDA toolkit); `--no-default-features` builds a plugin without
+inference.
 
 ```sh
 cargo test
 ```
 
 The tests run the plugin against the plugin API's mock host with a synthetic
-slide and a test inference engine; no ONNX Runtime, GPU or slide files are
-needed, and nothing outside temporary directories is touched. With the
+slide, a test inference engine and small models tract runs on the CPU; no
+GPU or slide files are needed, and nothing outside temporary directories is
+touched. With the
 HistoVAE submodule checked out (`git submodule update --init`), they also
 check the reference model's files against the model card. Optional checks
 need more:
 
-- `scripts/reference_mae.py <slide> <model> <dir>` (Python with numpy,
-  Pillow, openslide-python, onnxruntime) writes reference errors computed
-  with HistoVAE's training preprocessing; then
-  `EOVAE_ORT_LIB=… EOVAE_REFERENCE_TILES=<dir> cargo test --release
-  matches_the_python_reference -- --ignored` compares eovae's pipeline with
-  it (agreement to about 1e-7).
+- `scripts/reference_mae.py <slide> <dir>` (Python with numpy, Pillow,
+  openslide-python and torch) writes reference errors computed by HistoVAE's
+  own PyTorch checkpoint (from the submodule) with its training
+  preprocessing; then `EOVAE_REFERENCE_TILES=<dir> cargo test --release
+  matches_the_pytorch_reference -- --ignored` compares eovae's pipeline on
+  CUDA with it (agreement to about 4e-6), or on the CPU with
+  `EOVAE_REFERENCE_DEVICE=cpu` (within 5e-2, see above).
 - `scripts/check_ui.sh` compiles the sidebar with the Slint version eov uses
   and checks every pushed property against its declared type. The sidebar
   must also compile with Slint 1.17, the oldest version `plugin.toml`
   accepts (`cargo test` checks that it uses none of the scroll properties
   Slint 1.19 renamed).
-- `EOVAE_ORT_LIB=… cargo test --release batch_runs_with_onnx_runtime --
-  --ignored` runs the batch command with ONNX Runtime and the HistoVAE
-  reference model (another model: `EOVAE_BATCH_MODEL`).
-  `scripts/fetch_onnxruntime.py --dest DIR` downloads the runtime the
-  packages bundle and prints the path to give `EOVAE_ORT_LIB`.
+- `cargo test --release batch_runs_with_the_reference_model -- --ignored`
+  runs the batch command with the HistoVAE reference model on the CPU (under
+  a minute on a 16-core desktop; `EOVAE_BATCH_DEVICE=cuda` for CUDA,
+  `EOVAE_BATCH_MODEL` for another model).
 
 ## Packaging
 
 ```sh
 python3 scripts/package_eop.py \
     --library target/release/libeovae.so \
-    --output dist/eovae-linux-x64.eop --fetch-ort
+    --output dist/eovae-linux-x64.eop --zstd
 ```
 
 `scripts/run-with-plugins.sh` (eov's development launcher) packages the
-debug build with `--ort-dir "$EOVAE_ORT_DIR"` when that is set, else with
-`--no-ort`.
+debug build; the ONNX Runtime options it passes (`--no-ort`, `--ort-dir`)
+are accepted and ignored.
 
-An `.eop` is a tar of `plugin.toml`, the library, `ui/`, the translations
-(`translations/<tag>/LC_MESSAGES/eovae.po`, when there are any) and an
-optional `onnxruntime/` folder; `--zstd` compresses it (eov 1.0 reads plain and
+An `.eop` is a tar of `plugin.toml`, the library (with tract built in),
+`ui/` and the translations (`translations/<tag>/LC_MESSAGES/eovae.po`, when
+there are any); `--zstd` compresses it (eov 1.0 reads plain and
 zstd-compressed packages; the script uses Python 3.14's zstd module, the
-`zstandard` module or the `zstd` command). `--fetch-ort` downloads the
-pinned ONNX Runtime 1.28.3 for `--platform` (`linux-x64`, `linux-aarch64`,
-`osx-arm64`, `win-x64`, `win-arm64`; default: this machine; Microsoft
-publishes none for Intel Macs, `osx-x64`) and
-`--ort-flavor` (`cpu`, `cuda12`, `cuda13`) and verifies its SHA-256;
-`--ort-archive` uses an archive you downloaded, `--ort-dir` (or
-`EOVAE_ORT_DIR`) a folder of libraries, and `--no-ort` bundles none. Only the files the runtime needs are staged, under
-their SONAME (no symlinks or duplicates), with its LICENSE and
-ThirdPartyNotices; CUDA and cuDNN are never included. Archives are
-reproducible (`SOURCE_DATE_EPOCH`, default 0; compressed ones for a given
-zstd implementation). A Linux CPU package is about 30 MB, or about 9 MB
-with `--zstd`.
+`zstandard` module or the `zstd` command). `--platform` (`linux-x64`,
+`linux-aarch64`, `osx-arm64`, `osx-x64`, `win-x64`, `win-arm64`; default:
+this machine) names the library the package must hold. CUDA and cuDNN are
+never included. Archives are reproducible (`SOURCE_DATE_EPOCH`, default 0;
+compressed ones for a given zstd implementation). A Linux package is about
+62 MB, or about 10 MB with `--zstd`.
 
 ## Releases
 
@@ -360,9 +373,8 @@ CI (`.github/workflows/ci.yml`) checks formatting, Clippy with and without
 the `onnx` feature, the sidebar against eov's Slint (`scripts/check_ui.sh`)
 and the release scripts, and runs the tests on Linux, macOS and Windows. It
 builds no packages. Only a release does, for Linux, macOS and Windows on
-x86_64 and arm64 (`build-eop.yml`), and with the bundled runtime it also
-runs the batch command on the HistoVAE reference model. A release fails
-when the pinned runtime cannot be downloaded.
+x86_64 and arm64 (`build-eop.yml`), where it also runs the batch command on
+the HistoVAE reference model, on the CPU.
 
 Releases are tag-first: `.github/workflows/release.yml` releases the
 commit a pushed tag points at, built against the eov tag named by
@@ -375,8 +387,7 @@ scripts/dispatch-release-workflow.sh 1.1.1   # runs release.yml on the tag
 
 The version must match `Cargo.toml` and `plugin.toml`. The release has a
 zstd-compressed package per platform (`eovae-v<version>-<os>-<arch>.eop`,
-each with a `.sha256`), bundling the CPU build of ONNX Runtime except on
-macOS x86_64, and `release.toml`, which pins every package by SHA-256 for
+each with a `.sha256`), and `release.toml`, which pins every package by SHA-256 for
 eov's installer and its official plugin catalog (`scripts/release.py`). Its
 `[source]` table records the plugin commit, the eov commit and the tree of
 eov's `plugin_api`, which eov's release checks before its catalog takes a
@@ -414,7 +425,7 @@ the language.
 `src/plugin.rs` (state, events, model loading, engines, jobs),
 `src/presenter.rs` (pushes the sidebar, overlays, HUD and settings),
 `src/sidebar.rs`, `src/batch.rs` (`eov batch run eovae:analyze`),
-`src/pipeline.rs` (one job), `src/engine.rs` and `src/ort_backend.rs`
+`src/pipeline.rs` (one job), `src/engine.rs` and `src/tract_backend.rs`
 (inference), `src/tiling.rs`, `src/contract.rs`, `src/model.rs`,
 `src/onnx_scan.rs`, `src/run.rs`, `src/slide.rs`, `src/results.rs`,
 `src/db.rs`, `src/render.rs`, `src/resample.rs`, `src/png.rs`,

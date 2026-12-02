@@ -4,8 +4,8 @@ name: CI
 # by [package.metadata.eov] ref in Cargo.toml (scripts/eov_ref.py), checked
 # out next to it as ../../plugin_api, its place in an eov checkout. CI lints
 # and tests; it builds no packages. Only a release builds them (release.yml,
-# through build-eop.yml), and runs the tests that need ONNX Runtime with the
-# runtime the packages bundle.
+# through build-eop.yml), and runs the slow test of the batch command with
+# the HistoVAE reference model.
 
 on:
   push:
@@ -111,7 +111,7 @@ jobs:
           cargo fmt --check
           cargo fmt --check --manifest-path tools/check-ui/Cargo.toml
 
-      # With and without the ONNX Runtime backend.
+      # With and without the inference engine (tract).
       - name: Clippy
         run: |
           cargo clippy --locked --all-targets -- -D warnings

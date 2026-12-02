@@ -2,7 +2,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: eovae\n"
-"Report-Msgid-Bugs-To: https://github.com/eosin-platform/eov/issues\n"
+"Report-Msgid-Bugs-To: https://github.com/eosin-platform/eov-vae-plugin/"
+"issues\n"
 "Language-Team: Polish\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
@@ -95,7 +96,7 @@ msgstr ""
 
 #. Translators: {} is what was typed into the SHA-256 field; it is
 #. ignored and the field keeps its previous value.
-#: src/config.rs:163
+#: src/config.rs:159
 msgid "'{}' is not a SHA-256 (64 hex digits) and was not saved."
 msgstr ""
 "Wartość „{}” nie jest sumą SHA-256 (64 cyfry szesnastkowe) i nie została "
@@ -176,20 +177,11 @@ msgstr[0] "CPU · {n} wątek"
 msgstr[1] "CPU · {n} wątki"
 msgstr[2] "CPU · {n} wątków"
 
-#: src/engine.rs:122
-msgid ""
-"this ONNX Runtime has no CUDA support (use the GPU build; see the README)"
-msgstr "to ONNX Runtime nie obsługuje CUDA (użyj wersji GPU; zobacz README)"
+#: src/engine.rs:120
+msgid "this eovae build has no CUDA support"
+msgstr "ta kompilacja eovae nie obsługuje CUDA"
 
-#: src/lib.rs:91
-msgid ""
-"this eovae build has no ONNX Runtime support (built without the `onnx` "
-"feature)"
-msgstr ""
-"ta kompilacja eovae nie obsługuje ONNX Runtime (zbudowano ją bez funkcji "
-"`onnx`)"
-
-#: src/lib.rs:96
+#: src/lib.rs:91 src/lib.rs:96
 msgid "no inference runtime in this build"
 msgstr "ta kompilacja nie zawiera środowiska inferencji"
 
@@ -388,137 +380,14 @@ msgstr "{} nie istnieje"
 msgid "not a valid ONNX model: {}"
 msgstr "nieprawidłowy model ONNX: {}"
 
-#: src/model.rs:705
+#: src/model.rs:706
 msgid "the model's weights point outside its folder ('{}')"
 msgstr "wagi modelu wskazują poza jego folder („{}”)"
 
-#: src/model.rs:715
+#: src/model.rs:716
 msgid ""
 "the model's weights file '{}' is missing; keep it next to the .onnx file"
 msgstr "brak pliku wag modelu „{}”; umieść go obok pliku .onnx"
-
-#: src/ort_backend.rs:154
-msgid "it could not be opened: {}"
-msgstr "nie udało się go otworzyć: {}"
-
-#: src/ort_backend.rs:159
-msgid "it is not ONNX Runtime (it has no OrtGetApiBase)"
-msgstr "to nie jest ONNX Runtime (brak OrtGetApiBase)"
-
-#: src/ort_backend.rs:164
-msgid "it is not ONNX Runtime (OrtGetApiBase returned nothing)"
-msgstr "to nie jest ONNX Runtime (OrtGetApiBase nic nie zwróciło)"
-
-#: src/ort_backend.rs:180
-msgid "it is ONNX Runtime {version}, older than {oldest}"
-msgstr "to ONNX Runtime {version}, starsze niż {oldest}"
-
-#: src/ort_backend.rs:297
-msgid "{path}: opening it crashed ({error})"
-msgstr "{path}: otwarcie zakończyło się awarią ({error})"
-
-#: src/ort_backend.rs:323
-msgid "loading it crashed ({})"
-msgstr "wczytywanie zakończyło się awarią ({})"
-
-#: src/ort_backend.rs:328
-msgid ""
-"ONNX Runtime at {path} could not be loaded: {error}. Restart eov to try "
-"again."
-msgstr ""
-"Nie udało się wczytać ONNX Runtime z {path}: {error}. Uruchom ponownie "
-"program eov, aby spróbować jeszcze raz."
-
-#. Translators: {variable} is an environment variable; "Model →
-#. Runtime" is the Runtime… button in the sidebar's Model section
-#: src/ort_backend.rs:347
-msgid ""
-"ONNX Runtime (1.22 or newer) was not found. Install it, set {variable} to "
-"the library, or choose it under Model → Runtime. Tried: {tried}"
-msgstr ""
-"Nie znaleziono ONNX Runtime (w wersji 1.22 lub nowszej). Zainstaluj je, "
-"ustaw zmienną {variable} na ścieżkę biblioteki lub wybierz je w sekcji Model "
-"(przycisk „ONNX Runtime…”). Wypróbowano: {tried}"
-
-#. Translators: a library that was loaded, as a note after an error
-#: src/ort_backend.rs:386
-msgid "loaded {}"
-msgstr "wczytano {}"
-
-#: src/ort_backend.rs:458
-msgid "building the session took longer than {} s"
-msgstr "tworzenie sesji trwało dłużej niż {} s"
-
-#: src/ort_backend.rs:477
-msgid "Building CPU session…"
-msgstr "Tworzenie sesji CPU…"
-
-#: src/ort_backend.rs:478
-msgid "Building CUDA session…"
-msgstr "Tworzenie sesji CUDA…"
-
-#: src/ort_backend.rs:489
-msgid "ONNX Runtime does not see input '{}'"
-msgstr "ONNX Runtime nie widzi wejścia „{}”"
-
-#: src/ort_backend.rs:498
-msgid "unknown output '{}'"
-msgstr "nieznane wyjście „{}”"
-
-#: src/ort_backend.rs:505
-msgid "ONNX Runtime does not see output '{}'"
-msgstr "ONNX Runtime nie widzi wyjścia „{}”"
-
-#: src/ort_backend.rs:561
-msgid "Checking the model…"
-msgstr "Sprawdzanie modelu…"
-
-#: src/ort_backend.rs:562
-msgid "Warming up CUDA…"
-msgstr "Rozgrzewanie CUDA…"
-
-#: src/ort_backend.rs:568
-msgid "test run failed: {}"
-msgstr "przebieg testowy nie powiódł się: {}"
-
-#. Translators: the model's output has the wrong size;
-#. {returned} and {expected} are bare numbers of values.
-#: src/ort_backend.rs:578
-msgid ""
-"the model returned the wrong number of values for {n} tile: {returned} "
-"instead of {expected}"
-msgid_plural ""
-"the model returned the wrong number of values for {n} tiles: {returned} "
-"instead of {expected}"
-msgstr[0] ""
-"model zwrócił nieprawidłową liczbę wartości dla {n} kafelka: {returned} "
-"zamiast {expected}"
-msgstr[1] ""
-"model zwrócił nieprawidłową liczbę wartości dla {n} kafelków: {returned} "
-"zamiast {expected}"
-msgstr[2] ""
-"model zwrócił nieprawidłową liczbę wartości dla {n} kafelków: {returned} "
-"zamiast {expected}"
-
-#: src/ort_backend.rs:607
-msgid "Loading ONNX Runtime…"
-msgstr "Wczytywanie ONNX Runtime…"
-
-#: src/ort_backend.rs:646
-msgid "CUDA is unavailable: {}"
-msgstr "CUDA jest niedostępna: {}"
-
-#: src/ort_backend.rs:667
-msgid "ONNX Runtime: {}"
-msgstr "ONNX Runtime: {}"
-
-#: src/ort_backend.rs:668
-msgid "ONNX Runtime is loaded with the first model."
-msgstr "ONNX Runtime zostanie wczytane wraz z pierwszym modelem."
-
-#: src/ort_backend.rs:829
-msgid "the model produced no '{}'"
-msgstr "model nie zwrócił wyjścia „{}”"
 
 #. Translators: why an analysis failed: the
 #. host (eov) gave {n} bytes of pixel data,
@@ -604,39 +473,39 @@ msgstr "Widoczne kafelki"
 msgid "Automatic analysis"
 msgstr "Analiza automatyczna"
 
-#: src/plugin.rs:518
+#: src/plugin.rs:515
 msgid "Load an ONNX model first."
 msgstr "Najpierw wczytaj model ONNX."
 
-#: src/plugin.rs:519
+#: src/plugin.rs:516
 msgid "The model is still loading."
 msgstr "Model jest jeszcze wczytywany."
 
-#: src/plugin.rs:520
+#: src/plugin.rs:517
 msgid "The model could not be loaded: {}"
 msgstr "Nie udało się wczytać modelu: {}"
 
-#: src/plugin.rs:521
+#: src/plugin.rs:518
 msgid "Preparing the inference engine…"
 msgstr "Przygotowywanie silnika inferencji…"
 
 #. Translators: eovae is working out which slide file this is (its
 #. content fingerprint), to find its stored results; it does not
 #. identify a patient.
-#: src/plugin.rs:526
+#: src/plugin.rs:523
 msgid "Identifying the slide…"
 msgstr "Identyfikowanie preparatu…"
 
-#: src/plugin.rs:527
+#: src/plugin.rs:524
 msgid "The slide reports no pyramid levels."
 msgstr "Preparat nie podaje żadnych poziomów piramidy."
 
-#: src/plugin.rs:528
+#: src/plugin.rs:525
 msgid "The slide is not open."
 msgstr "Preparat nie jest otwarty."
 
 #. Translators: eovae is this plugin's name; {} says why, in English
-#: src/plugin.rs:755
+#: src/plugin.rs:752
 msgid "eovae settings were unreadable and were reset ({})"
 msgstr ""
 "Nie udało się odczytać ustawień eovae, więc przywrócono wartości domyślne "
@@ -644,11 +513,11 @@ msgstr ""
 
 #. Translators: the title of an error notification; eovae is
 #. this plugin's name
-#: src/plugin.rs:806
+#: src/plugin.rs:803
 msgid "An eovae worker thread failed unexpectedly"
 msgstr "Wątek roboczy eovae nieoczekiwanie uległ awarii"
 
-#: src/plugin.rs:1122
+#: src/plugin.rs:1119
 msgid ""
 "This eov cannot show layers in some panes only: every pane of a slide shows "
 "the same VAE overlay."
@@ -656,247 +525,239 @@ msgstr ""
 "Ta wersja eov nie może wyświetlać warstw tylko w niektórych okienkach: każde "
 "okienko preparatu pokazuje tę samą nakładkę VAE."
 
-#: src/plugin.rs:1262
+#: src/plugin.rs:1259
 msgid "Load an ONNX model in the VAE sidebar to analyse this slide."
 msgstr ""
 "Wczytaj model ONNX w panelu bocznym VAE, aby przeanalizować ten preparat."
 
-#: src/plugin.rs:1307
+#: src/plugin.rs:1304
 msgid "VAE analysis"
 msgstr "Analiza VAE"
 
-#: src/plugin.rs:1353
-msgid ""
-"The ONNX Runtime library is used from the next start of eov if a runtime is "
-"already loaded."
-msgstr ""
-"Jeśli środowisko uruchomieniowe jest już wczytane, wybrana biblioteka ONNX "
-"Runtime zostanie użyta od następnego uruchomienia programu eov."
-
-#: src/plugin.rs:1380
+#: src/plugin.rs:1362
 msgid "The VAE result cache was cleared."
 msgstr "Wyczyszczono pamięć podręczną wyników VAE."
 
-#: src/plugin.rs:1384
+#: src/plugin.rs:1366
 msgid "Could not clear the VAE result cache"
 msgstr "Nie udało się wyczyścić pamięci podręcznej wyników VAE"
 
-#: src/plugin.rs:1413
+#: src/plugin.rs:1395
 msgid "the model file could not be read"
 msgstr "nie udało się odczytać pliku modelu"
 
-#: src/plugin.rs:1442
+#: src/plugin.rs:1424
 msgid "The VAE model could not be loaded"
 msgstr "Nie udało się wczytać modelu VAE"
 
 #. Translators: "Load ONNX…" is the sidebar's button of that name
-#: src/plugin.rs:1498
+#: src/plugin.rs:1480
 msgid "This eov cannot download models: load the model file with Load ONNX…"
 msgstr ""
 "Ta kompilacja eov nie może pobierać modeli: wczytaj plik modelu przyciskiem "
 "„Wczytaj ONNX…”."
 
-#: src/plugin.rs:1626
+#: src/plugin.rs:1608
 msgid "the inference engine failed unexpectedly"
 msgstr "silnik inferencji nieoczekiwanie uległ awarii"
 
-#: src/plugin.rs:1671
+#: src/plugin.rs:1653
 msgid "VAE inference runs on the CPU: {}"
 msgstr "Inferencja VAE działa na CPU: {}"
 
-#: src/plugin.rs:1676
+#: src/plugin.rs:1658
 msgid "The VAE model cannot run"
 msgstr "Nie można uruchomić modelu VAE"
 
-#: src/plugin.rs:1757
+#: src/plugin.rs:1739
 msgid "Starting…"
 msgstr "Uruchamianie…"
 
-#: src/plugin.rs:1813
+#: src/plugin.rs:1795
 msgid "Preparing the model…"
 msgstr "Przygotowywanie modelu…"
 
-#: src/plugin.rs:1868
+#: src/plugin.rs:1850
 msgid "Draw a region of interest on the slide first."
 msgstr "Najpierw narysuj obszar zainteresowania na preparacie."
 
-#: src/plugin.rs:1887
+#: src/plugin.rs:1869
 msgid "The slide is not shown in a pane."
 msgstr "Preparat nie jest wyświetlany w żadnym okienku."
 
-#: src/plugin.rs:1942
+#: src/plugin.rs:1924
 msgid "VAE: whole slide"
 msgstr "VAE: cały preparat"
 
-#: src/plugin.rs:1943
+#: src/plugin.rs:1925
 msgid "VAE: region of interest"
 msgstr "VAE: obszar zainteresowania"
 
-#: src/plugin.rs:1944
+#: src/plugin.rs:1926
 msgid "VAE: viewport"
 msgstr "VAE: obszar widoku"
 
-#: src/plugin.rs:1954
+#: src/plugin.rs:1936
 msgid "Analysing on {}"
 msgstr "Analiza na {}"
 
-#: src/plugin.rs:1986
+#: src/plugin.rs:1968
 msgid "internal error while analysing tiles"
 msgstr "błąd wewnętrzny podczas analizy kafelków"
 
-#: src/plugin.rs:2034
+#: src/plugin.rs:2016
 msgid "internal error: {}"
 msgstr "błąd wewnętrzny: {}"
 
-#: src/plugin.rs:2072
+#: src/plugin.rs:2054
 msgid "VAE analysis failed"
 msgstr "Analiza VAE nie powiodła się"
 
-#: src/plugin.rs:2100
+#: src/plugin.rs:2082
 msgid "Nothing to export"
 msgstr "Brak danych do wyeksportowania"
 
-#: src/plugin.rs:2159
+#: src/plugin.rs:2141
 msgid "Exported {n} tile to {file}"
 msgid_plural "Exported {n} tiles to {file}"
 msgstr[0] "Wyeksportowano {n} kafelek do {file}"
 msgstr[1] "Wyeksportowano {n} kafelki do {file}"
 msgstr[2] "Wyeksportowano {n} kafelków do {file}"
 
-#: src/plugin.rs:2165
+#: src/plugin.rs:2147
 msgid "The export failed"
 msgstr "Eksport nie powiódł się"
 
 #. Translators: eovae is this plugin's name; {} is eov's reason, in English
-#: src/plugin.rs:2183
+#: src/plugin.rs:2165
 msgid "eovae settings could not be saved: {}"
 msgstr "Nie udało się zapisać ustawień eovae: {}"
 
 #. Translators: a duration in seconds
-#: src/plugin.rs:2235
+#: src/plugin.rs:2217
 msgid "{} s"
 msgstr "{} s"
 
 #. Translators: a duration in minutes and seconds, e.g. "3m 05s"
-#: src/plugin.rs:2238
+#: src/plugin.rs:2220
 msgid "{minutes}m {seconds}s"
 msgstr "{minutes} min {seconds} s"
 
 #. Translators: a duration in hours and minutes, e.g. "1h 02m"
-#: src/plugin.rs:2244
+#: src/plugin.rs:2226
 msgid "{hours}h {minutes}m"
 msgstr "{hours} h {minutes} min"
 
-#: src/plugin.rs:2255
+#: src/plugin.rs:2237
 msgid "about {} left"
 msgstr "pozostało około {}"
 
-#: src/plugin.rs:2263
+#: src/plugin.rs:2245
 msgid "{analysed} analysed"
 msgstr "przeanalizowano: {analysed}"
 
-#: src/plugin.rs:2265
+#: src/plugin.rs:2247
 msgid "{analysed} analysed, {background} background"
 msgstr "przeanalizowano: {analysed}, tło: {background}"
 
-#: src/plugin.rs:2270
+#: src/plugin.rs:2252
 msgid "{analysed} analysed, {unreadable} unreadable"
 msgstr "przeanalizowano: {analysed}, nieczytelne: {unreadable}"
 
-#: src/plugin.rs:2275
+#: src/plugin.rs:2257
 msgid "{analysed} analysed, {background} background, {unreadable} unreadable"
 msgstr ""
 "przeanalizowano: {analysed}, tło: {background}, nieczytelne: {unreadable}"
 
 #. Translators: {what}: Whole slide, Viewport, Region of interest or Automatic analysis
-#: src/plugin.rs:2304
+#: src/plugin.rs:2286
 msgid "{what}: everything was already analysed."
 msgstr "{what}: wszystko zostało już przeanalizowane."
 
 #. Translators: the analysis of the whole slide (the button Whole slide) ended; {duration}: e.g. "3m 05s"; {counts}: e.g. "120 analysed, 8 background"
-#: src/plugin.rs:2308
+#: src/plugin.rs:2290
 msgid "Whole slide finished in {duration}: {counts}."
 msgstr "Ukończono analizę całego preparatu w {duration} ({counts})."
 
 #. Translators: the analysis of the tiles in view (the button Viewport) ended; {duration}: e.g. "3m 05s"; {counts}: e.g. "120 analysed, 8 background"
-#: src/plugin.rs:2314
+#: src/plugin.rs:2296
 msgid "Viewport finished in {duration}: {counts}."
 msgstr "Ukończono analizę obszaru widoku w {duration} ({counts})."
 
 #. Translators: the analysis of the region of interest ended; {duration}: e.g. "3m 05s"; {counts}: e.g. "120 analysed, 8 background"
-#: src/plugin.rs:2320
+#: src/plugin.rs:2302
 msgid "Region of interest finished in {duration}: {counts}."
 msgstr "Ukończono analizę obszaru zainteresowania w {duration} ({counts})."
 
 #. Translators: {duration}: e.g. "3m 05s"; {counts}: e.g. "120 analysed, 8 background"
-#: src/plugin.rs:2326
+#: src/plugin.rs:2308
 msgid "Automatic analysis finished in {duration}: {counts}."
 msgstr "Ukończono analizę automatyczną w {duration} ({counts})."
 
 #. Translators: the analysis of the whole slide (the button Whole slide) was cancelled; {duration}: e.g. "3m 05s"; {counts}: e.g. "120 analysed, 8 background"
-#: src/plugin.rs:2332
+#: src/plugin.rs:2314
 msgid "Whole slide cancelled after {duration}: {counts}."
 msgstr "Anulowano analizę całego preparatu po {duration} ({counts})."
 
 #. Translators: the analysis of the tiles in view (the button Viewport) was cancelled; {duration}: e.g. "3m 05s"; {counts}: e.g. "120 analysed, 8 background"
-#: src/plugin.rs:2338
+#: src/plugin.rs:2320
 msgid "Viewport cancelled after {duration}: {counts}."
 msgstr "Anulowano analizę obszaru widoku po {duration} ({counts})."
 
 #. Translators: the analysis of the region of interest was cancelled; {duration}: e.g. "3m 05s"; {counts}: e.g. "120 analysed, 8 background"
-#: src/plugin.rs:2344
+#: src/plugin.rs:2326
 msgid "Region of interest cancelled after {duration}: {counts}."
 msgstr "Anulowano analizę obszaru zainteresowania po {duration} ({counts})."
 
 #. Translators: {duration}: e.g. "3m 05s"; {counts}: e.g. "120 analysed, 8 background"
-#: src/plugin.rs:2350
+#: src/plugin.rs:2332
 msgid "Automatic analysis cancelled after {duration}: {counts}."
 msgstr "Anulowano analizę automatyczną po {duration} ({counts})."
 
 #. Translators: the analysis of the whole slide (the button Whole slide) failed; {counts}: e.g. "120 analysed, 8 background"; {error}: why
-#: src/plugin.rs:2356
+#: src/plugin.rs:2338
 msgid "Whole slide failed ({counts}): {error}"
 msgstr "Analiza całego preparatu nie powiodła się ({counts}): {error}"
 
 #. Translators: the analysis of the tiles in view (the button Viewport) failed; {counts}: e.g. "120 analysed, 8 background"; {error}: why
-#: src/plugin.rs:2360
+#: src/plugin.rs:2342
 msgid "Viewport failed ({counts}): {error}"
 msgstr "Analiza obszaru widoku nie powiodła się ({counts}): {error}"
 
 #. Translators: the analysis of the region of interest failed; {counts}: e.g. "120 analysed, 8 background"; {error}: why
-#: src/plugin.rs:2365
+#: src/plugin.rs:2347
 msgid "Region of interest failed ({counts}): {error}"
 msgstr "Analiza obszaru zainteresowania nie powiodła się ({counts}): {error}"
 
 #. Translators: {counts}: e.g. "120 analysed, 8 background"; {error}: why
-#: src/plugin.rs:2373
+#: src/plugin.rs:2355
 msgid "Automatic analysis failed ({counts}): {error}"
 msgstr "Analiza automatyczna nie powiodła się ({counts}): {error}"
 
 #. Translators: the analysis of the whole slide (the button Whole slide) failed; {error}: why
-#: src/plugin.rs:2380
+#: src/plugin.rs:2362
 msgid "Whole slide failed: {error}"
 msgstr "Analiza całego preparatu nie powiodła się: {error}"
 
 #. Translators: the analysis of the tiles in view (the button Viewport) failed; {error}: why
-#: src/plugin.rs:2384
+#: src/plugin.rs:2366
 msgid "Viewport failed: {error}"
 msgstr "Analiza obszaru widoku nie powiodła się: {error}"
 
 #. Translators: the analysis of the region of interest failed; {error}: why
-#: src/plugin.rs:2388
+#: src/plugin.rs:2370
 msgid "Region of interest failed: {error}"
 msgstr "Analiza obszaru zainteresowania nie powiodła się: {error}"
 
 #. Translators: {error}: why
-#: src/plugin.rs:2392
+#: src/plugin.rs:2374
 msgid "Automatic analysis failed: {error}"
 msgstr "Analiza automatyczna nie powiodła się: {error}"
 
 #. Translators: why a part of the slide could not be read: the
 #. host (eov) gave an image of another size than asked for, in
 #. pixels.
-#: src/plugin.rs:2422
+#: src/plugin.rs:2404
 msgid ""
 "the host returned {width}×{height} for a {asked_width}×{asked_height} region"
 msgstr ""
@@ -904,7 +765,7 @@ msgstr ""
 "×{asked_height}"
 
 #. Translators: the progress of an analysis, e.g. "40 of 120 tiles"
-#: src/plugin.rs:2498
+#: src/plugin.rs:2480
 msgid "{done} of {n} tile"
 msgid_plural "{done} of {n} tiles"
 msgstr[0] "{done} z {n} kafelka"
@@ -912,7 +773,7 @@ msgstr[1] "{done} z {n} kafelków"
 msgstr[2] "{done} z {n} kafelków"
 
 #. Translators: {eta} is the time left, e.g. "about 2m 05s left"
-#: src/plugin.rs:2504
+#: src/plugin.rs:2486
 msgid "{done} of {n} tile, {eta}"
 msgid_plural "{done} of {n} tiles, {eta}"
 msgstr[0] "{done} z {n} kafelka, {eta}"
@@ -1312,24 +1173,20 @@ msgstr "Otwieranie modelu ONNX"
 msgid "ONNX models"
 msgstr "Modele ONNX"
 
-#: src/sidebar.rs:1039
-msgid "Choose the ONNX Runtime library"
-msgstr "Wybór biblioteki ONNX Runtime"
-
-#: src/sidebar.rs:1287
+#: src/sidebar.rs:1261
 msgid "Open a slide first."
 msgstr "Najpierw otwórz preparat."
 
-#: src/sidebar.rs:1381
+#: src/sidebar.rs:1355
 msgid "Export tile scores"
 msgstr "Eksport wyników kafelków"
 
-#: src/sidebar.rs:1398
+#: src/sidebar.rs:1372
 msgid "Clear the VAE result cache?"
 msgstr "Wyczyścić pamięć podręczną wyników VAE?"
 
 #. Translators: {} is a size, e.g. "120 MB"
-#: src/sidebar.rs:1401
+#: src/sidebar.rs:1375
 msgid ""
 "This deletes {} of stored results for every slide. Results are recomputed "
 "when needed."
@@ -1337,13 +1194,69 @@ msgstr ""
 "Spowoduje to usunięcie {} zapisanych wyników wszystkich preparatów. Wyniki "
 "zostaną w razie potrzeby obliczone ponownie."
 
-#: src/sidebar.rs:1404
+#: src/sidebar.rs:1378
 msgid "Clear"
 msgstr "Wyczyść"
 
-#: src/sidebar.rs:1405
+#: src/sidebar.rs:1379
 msgid "Cancel"
 msgstr "Anuluj"
+
+#. Translators: a library that was loaded, as a note after an error
+#: src/tract_backend.rs:196
+msgid "loaded {}"
+msgstr "wczytano {}"
+
+#: src/tract_backend.rs:322
+msgid "building the session took longer than {} s"
+msgstr "tworzenie sesji trwało dłużej niż {} s"
+
+#: src/tract_backend.rs:372
+msgid "Building CPU session…"
+msgstr "Tworzenie sesji CPU…"
+
+#: src/tract_backend.rs:373 src/tract_backend.rs:484
+msgid "Building CUDA session…"
+msgstr "Tworzenie sesji CUDA…"
+
+#: src/tract_backend.rs:379
+msgid "unknown output '{}'"
+msgstr "nieznane wyjście „{}”"
+
+#: src/tract_backend.rs:443
+msgid "Warming up CUDA…"
+msgstr "Rozgrzewanie CUDA…"
+
+#: src/tract_backend.rs:447
+msgid "test run failed: {}"
+msgstr "przebieg testowy nie powiódł się: {}"
+
+#: src/tract_backend.rs:453
+msgid "Checking the model…"
+msgstr "Sprawdzanie modelu…"
+
+#: src/tract_backend.rs:497
+msgid "CUDA is unavailable: {}"
+msgstr "CUDA jest niedostępna: {}"
+
+#. Translators: the model's output has the wrong size;
+#. {returned} and {expected} are bare numbers of values.
+#: src/tract_backend.rs:526
+msgid ""
+"the model returned the wrong number of values for {n} tile: {returned} "
+"instead of {expected}"
+msgid_plural ""
+"the model returned the wrong number of values for {n} tiles: {returned} "
+"instead of {expected}"
+msgstr[0] ""
+"model zwrócił nieprawidłową liczbę wartości dla {n} kafelka: {returned} "
+"zamiast {expected}"
+msgstr[1] ""
+"model zwrócił nieprawidłową liczbę wartości dla {n} kafelków: {returned} "
+"zamiast {expected}"
+msgstr[2] ""
+"model zwrócił nieprawidłową liczbę wartości dla {n} kafelków: {returned} "
+"zamiast {expected}"
 
 #: ui/eovae-sidebar.slint:718
 msgctxt "EovaeSidebar"
@@ -1351,50 +1264,44 @@ msgid "No model loaded."
 msgstr "Nie wczytano modelu."
 
 #. Translators: the sidebar's section about the ONNX model
-#: ui/eovae-sidebar.slint:870
+#: ui/eovae-sidebar.slint:869
 msgctxt "EovaeSidebar"
 msgid "Model"
 msgstr "Model"
 
-#: ui/eovae-sidebar.slint:884
+#: ui/eovae-sidebar.slint:883
 msgctxt "EovaeSidebar"
 msgid "No model"
 msgstr "Brak modelu"
 
 #. Translators: {} is the inference device, e.g. CPU · 8 threads
-#: ui/eovae-sidebar.slint:899
+#: ui/eovae-sidebar.slint:898
 msgctxt "EovaeSidebar"
 msgid "Running on {}"
 msgstr "Działa na: {}"
 
-#: ui/eovae-sidebar.slint:914
+#: ui/eovae-sidebar.slint:913
 msgctxt "EovaeSidebar"
 msgid "Load ONNX…"
 msgstr "Wczytaj ONNX…"
 
 #. Translators: unloads the model
-#: ui/eovae-sidebar.slint:926
+#: ui/eovae-sidebar.slint:925
 msgctxt "EovaeSidebar"
 msgid "Clear"
 msgstr "Wyczyść"
 
-#. Translators: chooses the ONNX Runtime library
-#: ui/eovae-sidebar.slint:936
-msgctxt "EovaeSidebar"
-msgid "Runtime…"
-msgstr "ONNX Runtime…"
-
-#: ui/eovae-sidebar.slint:969
+#: ui/eovae-sidebar.slint:959
 msgctxt "EovaeSidebar"
 msgid "Address…"
 msgstr "Adres…"
 
-#: ui/eovae-sidebar.slint:969
+#: ui/eovae-sidebar.slint:959
 msgctxt "EovaeSidebar"
 msgid "Hide address"
 msgstr "Ukryj adres"
 
-#: ui/eovae-sidebar.slint:990
+#: ui/eovae-sidebar.slint:980
 msgctxt "EovaeSidebar"
 msgid ""
 "Your site's copy of the model (the .onnx file; the reference model's .onnx."
@@ -1403,7 +1310,7 @@ msgstr ""
 "Kopia modelu udostępniona w placówce (plik .onnx; plik .onnx.data modelu "
 "referencyjnego jest pobierany z tego samego folderu):"
 
-#: ui/eovae-sidebar.slint:1005
+#: ui/eovae-sidebar.slint:995
 msgctxt "EovaeSidebar"
 msgid ""
 "SHA-256 of your own model at that address (empty: the reference model, "
@@ -1412,167 +1319,167 @@ msgstr ""
 "SHA-256 własnego modelu pod tym adresem (puste: model referencyjny "
 "weryfikowany na podstawie sumy SHA-256 znanej eovae):"
 
-#: ui/eovae-sidebar.slint:1010
+#: ui/eovae-sidebar.slint:1000
 msgctxt "EovaeSidebar"
 msgid "64 hex digits"
 msgstr "64 cyfry szesnastkowe"
 
 #. Translators: {} is the model's input: name · type · shape
-#: ui/eovae-sidebar.slint:1025
+#: ui/eovae-sidebar.slint:1015
 msgctxt "EovaeSidebar"
 msgid "Input: {}"
 msgstr "Wejście: {}"
 
 #. Translators: the model's output the sidebar reads
-#: ui/eovae-sidebar.slint:1029
+#: ui/eovae-sidebar.slint:1019
 msgctxt "EovaeSidebar"
 msgid "Output"
 msgstr "Wyjście"
 
-#: ui/eovae-sidebar.slint:1048
+#: ui/eovae-sidebar.slint:1038
 msgctxt "EovaeSidebar"
 msgid "Preprocessing"
 msgstr "Przetwarzanie wstępne"
 
-#: ui/eovae-sidebar.slint:1059
+#: ui/eovae-sidebar.slint:1049
 msgctxt "EovaeSidebar"
 msgid "Input range"
 msgstr "Zakres wejścia"
 
-#: ui/eovae-sidebar.slint:1068
+#: ui/eovae-sidebar.slint:1058
 msgctxt "EovaeSidebar"
 msgid "Output range"
 msgstr "Zakres wyjścia"
 
-#: ui/eovae-sidebar.slint:1077
+#: ui/eovae-sidebar.slint:1067
 msgctxt "EovaeSidebar"
 msgid "Composite transparency onto white"
 msgstr "Zastępuj przezroczystość białym tłem"
 
-#: ui/eovae-sidebar.slint:1083
+#: ui/eovae-sidebar.slint:1073
 msgctxt "EovaeSidebar"
 msgid "Turn near-black pixels white"
 msgstr "Zamieniaj prawie czarne piksele na białe"
 
-#: ui/eovae-sidebar.slint:1093
+#: ui/eovae-sidebar.slint:1083
 msgctxt "EovaeSidebar"
 msgid "Use the model's preprocessing"
 msgstr "Użyj przetwarzania wstępnego modelu"
 
-#: ui/eovae-sidebar.slint:1104
+#: ui/eovae-sidebar.slint:1094
 msgctxt "EovaeSidebar"
 msgid "Analysis"
 msgstr "Analiza"
 
 #. Translators: the inference device (CPU or CUDA)
-#: ui/eovae-sidebar.slint:1119
+#: ui/eovae-sidebar.slint:1109
 msgctxt "EovaeSidebar"
 msgid "Device"
 msgstr "Urządzenie"
 
 #. Translators: the pyramid level tiles are read from
-#: ui/eovae-sidebar.slint:1129
+#: ui/eovae-sidebar.slint:1119
 msgctxt "EovaeSidebar"
 msgid "Resolution"
 msgstr "Rozdzielczość"
 
 #. Translators: CPU inference threads
-#: ui/eovae-sidebar.slint:1144
+#: ui/eovae-sidebar.slint:1134
 msgctxt "EovaeSidebar"
 msgid "Threads"
 msgstr "Wątki"
 
 #. Translators: batch size (tiles per run); (model): the model fixes it
-#: ui/eovae-sidebar.slint:1160
+#: ui/eovae-sidebar.slint:1150
 msgctxt "EovaeSidebar"
 msgid "Batch"
 msgstr "Partia"
 
 #. Translators: batch size (tiles per run); (model): the model fixes it
-#: ui/eovae-sidebar.slint:1160
+#: ui/eovae-sidebar.slint:1150
 msgctxt "EovaeSidebar"
 msgid "Batch (model)"
 msgstr "Partia (model)"
 
 #. Translators: TF32 is a faster, less precise number format of NVIDIA GPUs
 #. (CUDA); the computed errors change slightly.
-#: ui/eovae-sidebar.slint:1176
+#: ui/eovae-sidebar.slint:1166
 msgctxt "EovaeSidebar"
 msgid "Allow TF32 on CUDA (faster, less precise)"
 msgstr "Zezwalaj na TF32 w CUDA (szybciej, mniej dokładnie)"
 
-#: ui/eovae-sidebar.slint:1182
+#: ui/eovae-sidebar.slint:1172
 msgctxt "EovaeSidebar"
 msgid "Skip background tiles"
 msgstr "Pomijaj kafelki tła"
 
-#: ui/eovae-sidebar.slint:1188
+#: ui/eovae-sidebar.slint:1178
 msgctxt "EovaeSidebar"
 msgid "Analyse visible tiles automatically"
 msgstr "Analizuj widoczne kafelki automatycznie"
 
 #. Translators: analyses the visible part of the slide
-#: ui/eovae-sidebar.slint:1207
+#: ui/eovae-sidebar.slint:1197
 msgctxt "EovaeSidebar"
 msgid "Viewport"
 msgstr "Widok"
 
 #. Translators: analyses the region of interest drawn on the slide
-#: ui/eovae-sidebar.slint:1219
+#: ui/eovae-sidebar.slint:1209
 msgctxt "EovaeSidebar"
 msgid "ROI"
 msgstr "ROI"
 
-#: ui/eovae-sidebar.slint:1230
+#: ui/eovae-sidebar.slint:1220
 msgctxt "EovaeSidebar"
 msgid "Whole slide"
 msgstr "Preparat"
 
 #. Translators: stops the running analysis
-#: ui/eovae-sidebar.slint:1242
+#: ui/eovae-sidebar.slint:1232
 msgctxt "EovaeSidebar"
 msgid "Cancel"
 msgstr "Anuluj"
 
-#: ui/eovae-sidebar.slint:1291
+#: ui/eovae-sidebar.slint:1281
 msgctxt "EovaeSidebar"
 msgid "Results"
 msgstr "Wyniki"
 
 #. Translators: what the overlay shows: Original, Reconstruction, …
-#: ui/eovae-sidebar.slint:1306
+#: ui/eovae-sidebar.slint:1296
 msgctxt "EovaeSidebar"
 msgid "Overlay"
 msgstr "Nakładka"
 
-#: ui/eovae-sidebar.slint:1390
+#: ui/eovae-sidebar.slint:1380
 msgctxt "EovaeSidebar"
 msgid "Highest-error regions"
 msgstr "Obszary o największym błędzie"
 
-#: ui/eovae-sidebar.slint:1409
+#: ui/eovae-sidebar.slint:1399
 msgctxt "EovaeSidebar"
 msgid "Export CSV…"
 msgstr "Eksportuj CSV…"
 
 #. Translators: the intended use: keep its meaning exactly
-#: ui/eovae-sidebar.slint:1416
+#: ui/eovae-sidebar.slint:1406
 msgctxt "EovaeSidebar"
 msgid "Research use only; not for diagnosis."
 msgstr "Wyłącznie do użytku badawczego; nie do celów diagnostycznych."
 
 #. Translators: the section about eovae's stored results
-#: ui/eovae-sidebar.slint:1424
+#: ui/eovae-sidebar.slint:1414
 msgctxt "EovaeSidebar"
 msgid "Cache"
 msgstr "Pamięć podręczna"
 
-#: ui/eovae-sidebar.slint:1442
+#: ui/eovae-sidebar.slint:1432
 msgctxt "EovaeSidebar"
 msgid "Keep reconstructions on disk (large)"
 msgstr "Przechowuj rekonstrukcje na dysku (zajmują dużo miejsca)"
 
-#: ui/eovae-sidebar.slint:1453
+#: ui/eovae-sidebar.slint:1443
 msgctxt "EovaeSidebar"
 msgid "Clear cache…"
 msgstr "Wyczyść…"

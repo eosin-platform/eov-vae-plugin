@@ -1,31 +1,35 @@
 #!/usr/bin/env python3
 """Reference tile errors for eovae's opt-in comparison test.
 
-Samples 32 tissue tiles from a slide, scores them with Python ONNX Runtime
-using HistoVAE's training preprocessing (RGBA composited onto white,
-near-black pixels made white, RGB mapped to [-1, 1]; output (x + 1) * 127.5)
-and writes:
+Samples 32 tissue tiles from a slide and scores them with HistoVAE's own
+PyTorch checkpoint, through the wrapper its ONNX export used (mu, clamped,
+decoded, clamped), so the reference shares no code with eovae's inference.
+The tiles get HistoVAE's training preprocessing (RGBA composited onto
+white, near-black pixels made white, RGB mapped to [-1, 1]; output
+(x + 1) * 127.5). It writes:
 
     <out>/tile_NN.rgba   raw RGBA of each tile (256x256x4)
     <out>/ref.json       per-tile MAE
 
 Then run, from the root of this repository:
 
-    EOVAE_ORT_LIB=/path/to/libonnxruntime.so.1 EOVAE_REFERENCE_TILES=<out> \\
-        cargo test --release matches_the_python_reference -- --ignored
+    EOVAE_REFERENCE_TILES=<out> cargo test --release matches_the_pytorch_reference -- --ignored
 
-Needs numpy, Pillow, openslide-python and onnxruntime.
+which compares eovae on CUDA; add EOVAE_REFERENCE_DEVICE=cpu for the CPU.
+
+Needs numpy, Pillow, openslide-python, torch and the HistoVAE submodule
+(its pytorch/ code and pretrained/HistoVAE_trained.pt).
 """
 
 import argparse
 import json
 import pathlib
 import random
+import sys
 
 import numpy as np
-import onnxruntime as ort
-import openslide
-from PIL import Image
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 def has_content(arr):
@@ -34,14 +38,55 @@ def has_content(arr):
     return not (arr.std() < 5 or arr.mean() < 10 or arr.mean() > 245)
 
 
+def load_model(histovae, device):
+    import torch
+    from src.config import VAEConfig
+    from src.model import VAE
+
+    checkpoint = torch.load(
+        histovae / "pretrained/HistoVAE_trained.pt", map_location="cpu", weights_only=False
+    )
+    saved = checkpoint["config"]
+    # The checkpoint predates HistoVAE's latent_size/latent_depth split: its
+    # `latent_channels` (32) is the latent depth, on the 64x64 feature map
+    # (256 px over three stages, downsampled twice). This is the architecture
+    # of the ONNX export; the strict load checks it.
+    config = VAEConfig(
+        img_channels=saved["img_channels"],
+        img_size=saved["img_size"],
+        base_channels=saved["base_channels"],
+        channel_multipliers=tuple(saved["channel_multipliers"]),
+        latent_size=64,
+        latent_depth=saved["latent_channels"],
+        downsample_factor=4,
+        num_res_blocks_per_stage=2,
+        use_attention_at=(32,),
+    )
+    model = VAE(config=config)
+    model.load_state_dict(checkpoint["model_state_dict"], strict=True)
+    return model.eval().to(device)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("slide")
-    parser.add_argument("model", help="HistoVae_reconstruct.onnx (batch 32, 256 px)")
     parser.add_argument("out", type=pathlib.Path)
+    parser.add_argument(
+        "--histovae",
+        type=pathlib.Path,
+        default=ROOT / "HistoVAE",
+        help="the HistoVAE checkout (default: the submodule)",
+    )
+    parser.add_argument("--device", default="cpu", help="where PyTorch runs (default: cpu)")
     parser.add_argument("--seed", type=int, default=7)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
+    sys.path.insert(0, str(args.histovae / "pytorch"))
+
+    import openslide
+    import torch
+    from PIL import Image
+    from src.create_onnx import HistoVAEReconstructONNX
 
     slide = openslide.OpenSlide(args.slide)
     width, height = slide.dimensions
@@ -63,10 +108,14 @@ def main():
     if len(tiles) < 32:
         raise SystemExit("not enough tissue tiles found")
 
-    session = ort.InferenceSession(args.model, providers=["CPUExecutionProvider"])
     inputs = np.stack([t[3] for t in tiles]).astype(np.float32)
-    x = (inputs / 255.0 * 2 - 1).transpose(0, 3, 1, 2)
-    y = session.run(None, {session.get_inputs()[0].name: x})[0]
+    x = np.ascontiguousarray((inputs / 255.0 * 2 - 1).transpose(0, 3, 1, 2), dtype=np.float32)
+    # Full float32: TF32 would move the reference by about 1e-3.
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    wrapper = HistoVAEReconstructONNX(load_model(args.histovae, args.device)).eval()
+    with torch.no_grad():
+        y = wrapper(torch.from_numpy(x).to(args.device)).cpu().numpy()
     recon = np.clip((y + 1) * 127.5, 0, 255).transpose(0, 2, 3, 1)
     mae = np.abs(recon - inputs).mean(axis=(1, 2, 3)) / 255.0
 

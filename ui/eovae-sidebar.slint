@@ -808,7 +808,6 @@ export component EovaeSidebar inherits Rectangle {
     callback section-toggled(string, bool);
     callback load-model();
     callback clear-model();
-    callback choose-runtime();
     callback download-model();
     callback download-url-committed(string) -> string;
     callback download-sha256-committed(string) -> string;
@@ -900,11 +899,11 @@ export component EovaeSidebar inherits Rectangle {
                 if root.engine-note != "": Note { text: root.engine-note; warning: true; }
 
                 model-buttons := GridLayout {
-                    property <length> widest: max(load-button.natural-width, clear-button.natural-width, runtime-button.natural-width);
-                    property <length> total: load-button.natural-width + clear-button.natural-width + runtime-button.natural-width;
-                    property <bool> equal-row: root.fits(3, 3 * self.widest);
-                    property <int> columns: self.equal-row || root.fits(3, self.total) ? 3 : root.fits(2, 2 * self.widest) ? 2 : 1;
-                    property <bool> equal: self.equal-row || self.columns < 3;
+                    property <length> widest: max(load-button.natural-width, clear-button.natural-width);
+                    property <length> total: load-button.natural-width + clear-button.natural-width;
+                    property <bool> equal-row: root.fits(2, 2 * self.widest);
+                    property <int> columns: self.equal-row || root.fits(2, self.total) ? 2 : 1;
+                    property <bool> equal: self.equal-row || self.columns < 2;
                     spacing: 6px;
 
                     load-button := ActionButton {
@@ -926,15 +925,6 @@ export component EovaeSidebar inherits Rectangle {
                         text: @tr("Clear");
                         enabled: root.model-state != 0;
                         clicked => { root.clear-model(); }
-                    }
-
-                    runtime-button := ActionButton {
-                        row: Math.floor(2 / model-buttons.columns);
-                        col: Math.mod(2, model-buttons.columns);
-                        preferred-width: model-buttons.equal ? 64px : self.natural-width;
-                        // Translators: chooses the ONNX Runtime library
-                        text: @tr("Runtime…");
-                        clicked => { root.choose-runtime(); }
                     }
                 }
 
