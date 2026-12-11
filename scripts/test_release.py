@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of the release tooling (release.py, eov_ref.py):
 
-    python3 -m unittest discover -s scripts -p 'test_*.py' -v
+python3 -m unittest discover -s scripts -p 'test_*.py' -v
 """
 
 from __future__ import annotations
@@ -31,14 +31,16 @@ VERSION = manifest("Cargo.toml")["package"]["version"]
 ENVIRONMENT = manifest("plugin.toml")["environment"]["version"]
 SOURCE = release.Source(
     commit="1" * 40,
-    eov_ref="v1.1.0",
+    eov_ref="v1.1.1",
     eov_commit="2" * 40,
     plugin_api_tree="3" * 40,
 )
 
 
 def quietly(function, *args):
-    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(
+        io.StringIO()
+    ):
         return function(*args)
 
 
@@ -79,7 +81,12 @@ class SourceTests(unittest.TestCase):
                 'repository = "https://github.com/eosin-platform/eov"',
                 "repository",
             ),
-            ("plugin.toml", f'version = "{ENVIRONMENT}"', 'version = ">=1.0.0"', "upper bound"),
+            (
+                "plugin.toml",
+                f'version = "{ENVIRONMENT}"',
+                'version = ">=1.0.0"',
+                "upper bound",
+            ),
             ("plugin.toml", "Research use only", "Use it", "research use only"),
             ("plugin.toml", 'api = ">=1.0, <2"', 'api = ""', "api"),
             (
@@ -97,14 +104,24 @@ class SourceTests(unittest.TestCase):
                     release.validate_source(root, VERSION)
 
     def test_bounded_requirements(self) -> None:
-        for requirement in (">=1.0.0, <2.0.0", "^1", "~1.2", "=1.0.0", "1.2.3", "1.*", "<2"):
+        for requirement in (
+            ">=1.0.0, <2.0.0",
+            "^1",
+            "~1.2",
+            "=1.0.0",
+            "1.2.3",
+            "1.*",
+            "<2",
+        ):
             self.assertTrue(release.is_bounded(requirement), requirement)
         for requirement in (">=1.0.0", ">1", "*", ""):
             self.assertFalse(release.is_bounded(requirement), requirement)
 
 
 class ManifestTests(unittest.TestCase):
-    def write_artifacts(self, directory: Path, version: str = VERSION) -> dict[str, bytes]:
+    def write_artifacts(
+        self, directory: Path, version: str = VERSION
+    ) -> dict[str, bytes]:
         """Packages and sidecars laid out as actions/download-artifact does:
         one folder per artifact."""
         contents = {}
@@ -115,7 +132,9 @@ class ManifestTests(unittest.TestCase):
             folder.mkdir(parents=True)
             (folder / name).write_bytes(data)
             digest = hashlib.sha256(data).hexdigest()
-            (folder / f"{name}.sha256").write_text(f"{digest}  {name}\n", encoding="ascii")
+            (folder / f"{name}.sha256").write_text(
+                f"{digest}  {name}\n", encoding="ascii"
+            )
             contents[name] = data
         return contents
 
@@ -150,7 +169,9 @@ class ManifestTests(unittest.TestCase):
             directory = Path(directory)
             contents = self.write_artifacts(directory / "artifacts")
             self.assertEqual(self.run_manifest(directory), 0)
-            staged = sorted(path.name for path in (directory / "release-files").iterdir())
+            staged = sorted(
+                path.name for path in (directory / "release-files").iterdir()
+            )
             expected = sorted(
                 [*contents, *(f"{name}.sha256" for name in contents), "release.toml"]
             )
@@ -165,7 +186,9 @@ class ManifestTests(unittest.TestCase):
             for section, platform in PLATFORMS:
                 name = artifact_name(VERSION, platform)
                 entry = release.nested(data, section)
-                self.assertEqual(entry["sha256"], hashlib.sha256(contents[name]).hexdigest())
+                self.assertEqual(
+                    entry["sha256"], hashlib.sha256(contents[name]).hexdigest()
+                )
                 self.assertEqual(
                     entry["url"],
                     f"https://github.com/eosin-platform/eov-vae-plugin/releases/download/v{VERSION}/{name}",
@@ -176,13 +199,17 @@ class ManifestTests(unittest.TestCase):
             release.check_manifest(data, plugin, VERSION, SOURCE)
             # eov's release refuses a release.toml without [source] or with
             # another one than the build.
-            text = (directory / "release-files" / "release.toml").read_text(encoding="utf-8")
+            text = (directory / "release-files" / "release.toml").read_text(
+                encoding="utf-8"
+            )
             for old, new, message in (
                 ("[source]", "[origin]", "no \\[source\\]"),
                 ("3" * 40, "4" * 40, "does not match the build"),
                 ("1" * 40, "short", "not a full git object id"),
             ):
-                with self.subTest(message), self.assertRaisesRegex(ReleaseError, message):
+                with self.subTest(message), self.assertRaisesRegex(
+                    ReleaseError, message
+                ):
                     release.check_manifest(
                         tomllib.loads(text.replace(old, new)), plugin, VERSION, SOURCE
                     )
@@ -208,13 +235,23 @@ class ManifestTests(unittest.TestCase):
             (artifacts / "copy").mkdir()
             shutil.copy2(artifacts / name / name, artifacts / "copy" / name)
 
-        for change in (unexpected, missing_package, missing_checksum, wrong_checksum, duplicate):
-            with self.subTest(change.__name__), tempfile.TemporaryDirectory() as directory:
+        for change in (
+            unexpected,
+            missing_package,
+            missing_checksum,
+            wrong_checksum,
+            duplicate,
+        ):
+            with self.subTest(
+                change.__name__
+            ), tempfile.TemporaryDirectory() as directory:
                 directory = Path(directory)
                 self.write_artifacts(directory / "artifacts")
                 change(directory / "artifacts")
                 self.assertEqual(self.run_manifest(directory), 1)
-                self.assertFalse((directory / "release-files" / "release.toml").exists())
+                self.assertFalse(
+                    (directory / "release-files" / "release.toml").exists()
+                )
 
     def test_a_manifest_for_another_release_is_refused(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -229,7 +266,9 @@ class ManifestTests(unittest.TestCase):
                 (f'environment = "{ENVIRONMENT}"', 'environment = ">=1.0.0"'),
             ):
                 with self.subTest(new):
-                    data = tomllib.loads(path.read_text(encoding="utf-8").replace(old, new, 1))
+                    data = tomllib.loads(
+                        path.read_text(encoding="utf-8").replace(old, new, 1)
+                    )
                     with self.assertRaises(ReleaseError):
                         release.check_manifest(data, plugin, VERSION)
 

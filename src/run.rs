@@ -154,7 +154,7 @@ mod tests {
                 ..base.clone()
             },
             RunSpec {
-                plugin_version: "1.1.0".into(),
+                plugin_version: "1.1.1".into(),
                 ..base.clone()
             },
             RunSpec {
