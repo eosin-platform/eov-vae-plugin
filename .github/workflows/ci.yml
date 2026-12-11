@@ -98,6 +98,13 @@ jobs:
         with:
           toolchain: 1.100.0
           components: clippy, rustfmt
+        
+      - name: Diagnose Rust environment
+        run: |
+          rustc --version --verbose
+          cargo --version
+          rustup show active-toolchain
+          rustup show
 
       - name: Cache Rust build outputs
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
