@@ -99,18 +99,18 @@ jobs:
           toolchain: 1.100.0
           components: clippy, rustfmt
         
-      - name: Diagnose Rust environment
-        run: |
-          rustc --version --verbose
-          cargo --version
-          rustup show active-toolchain
-          rustup show
-
-      - name: Diagnose lockfile
-        run: |
-          cp Cargo.lock /tmp/Cargo.lock
-          cargo clippy --all-targets -- -D warnings || true
-          diff -u /tmp/Cargo.lock Cargo.lock || true
+      #- name: Diagnose Rust environment
+      #  run: |
+      #    rustc --version --verbose
+      #    cargo --version
+      #    rustup show active-toolchain
+      #    rustup show
+#
+      #- name: Diagnose lockfile
+      #  run: |
+      #    cp Cargo.lock /tmp/Cargo.lock
+      #    cargo clippy --all-targets -- -D warnings || true
+      #    diff -u /tmp/Cargo.lock Cargo.lock || true
 
       - name: Cache Rust build outputs
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2

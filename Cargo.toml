@@ -1,6 +1,6 @@
 [package]
 name = "eovae"
-version = "1.1.0"
+version = "1.1.1"
 edition = "2024"
 rust-version = "1.100"
 publish = false
@@ -11,7 +11,7 @@ repository = "https://github.com/eosin-platform/eov-vae-plugin"
 [package.metadata.eov]
 # The eov release whose `plugin_api` crate CI and release builds compile
 # against (checked out next to this repository as `../../plugin_api`).
-ref = "v1.1.0"
+ref = "v1.1.1"
 
 # A workspace of its own, so it builds the same inside an eov checkout (the
 # plugins/vae submodule) and on its own.
