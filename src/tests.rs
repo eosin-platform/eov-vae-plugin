@@ -176,13 +176,22 @@ fn setup() -> Setup {
     setup_with("vae.onnx", json!({"device": "cpu"}), Reads::Slide)
 }
 
-fn wait_until(what: &str, mut condition: impl FnMut() -> bool) {
+/// How long the tests wait for the mock backend.
+const WAIT_LIMIT: Duration = Duration::from_secs(20);
+
+/// How long `batch_runs_with_onnx_runtime` waits for real inference on the
+/// CPU: about 9 s on a desktop, but more than 20 s on GitHub's runners.
+#[cfg(feature = "onnx")]
+const REAL_INFERENCE_WAIT_LIMIT: Duration = Duration::from_secs(300);
+
+fn wait_until(what: &str, condition: impl FnMut() -> bool) {
+    wait_until_within(WAIT_LIMIT, what, condition);
+}
+
+fn wait_until_within(limit: Duration, what: &str, mut condition: impl FnMut() -> bool) {
     let started = Instant::now();
     while !condition() {
-        assert!(
-            started.elapsed() < Duration::from_secs(20),
-            "timed out waiting for {what}"
-        );
+        assert!(started.elapsed() < limit, "timed out waiting for {what}");
         std::thread::sleep(Duration::from_millis(20));
     }
 }
@@ -1390,6 +1399,17 @@ fn run_batch<P: Plugin>(
     given: Value,
     out: &Path,
 ) -> BatchFinishArgs {
+    run_batch_within(WAIT_LIMIT, harness, run_id, given, out)
+}
+
+/// [`run_batch`], waiting up to `limit` for the result.
+fn run_batch_within<P: Plugin>(
+    limit: Duration,
+    harness: &TestHarness<P>,
+    run_id: &str,
+    given: Value,
+    out: &Path,
+) -> BatchFinishArgs {
     let file = harness.state().snapshot.files[0].clone();
     let params = batch_params(harness, given);
     harness
@@ -1405,7 +1425,7 @@ fn run_batch<P: Plugin>(
         })
         .unwrap();
     let mut finished = None;
-    wait_until("the slide's result", || {
+    wait_until_within(limit, "the slide's result", || {
         finished = harness
             .state()
             .batch_finished
@@ -1708,7 +1728,13 @@ fn batch_runs_with_onnx_runtime() {
         .unwrap();
     let out = tempfile::tempdir().unwrap();
     let started = Instant::now();
-    let finish = run_batch(&harness, "analyze-1", json!({}), out.path());
+    let finish = run_batch_within(
+        REAL_INFERENCE_WAIT_LIMIT,
+        &harness,
+        "analyze-1",
+        json!({}),
+        out.path(),
+    );
     assert!(finish.ok, "{finish:?}");
     let summary = &finish.summary;
     println!(
