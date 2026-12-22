@@ -223,7 +223,7 @@ class ManifestTests(unittest.TestCase):
             (artifacts / name / name).unlink()
 
         def missing_checksum(artifacts: Path) -> None:
-            name = artifact_name(VERSION, "macos-x86_64")
+            name = artifact_name(VERSION, "macos-arm64")
             (artifacts / name / f"{name}.sha256").unlink()
 
         def wrong_checksum(artifacts: Path) -> None:

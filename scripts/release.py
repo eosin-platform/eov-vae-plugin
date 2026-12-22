@@ -49,7 +49,7 @@ PLATFORMS = (
     ("platform.linux.x86_64", "linux-x86_64"),
     ("platform.linux.arm64", "linux-arm64"),
     ("platform.macos.arm64", "macos-arm64"),
-    ("platform.macos.x86_64", "macos-x86_64"),
+    # No Intel macOS builds since 1.1.3 (eosin-platform/eov#15).
     ("platform.windows.x86_64", "windows-x86_64"),
     ("platform.windows.arm64", "windows-arm64"),
 )
