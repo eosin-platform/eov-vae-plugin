@@ -22,7 +22,17 @@ reconstructs worse. It is a research tool, **not for diagnosis**.
   eovae:analyze`): per-tile scores, a heat map and a summary with the run's
   provenance for each slide.
 
-eovae 1.0 needs eov 1.0 or newer (plugin API 1.0).
+eovae 1.0 needs eov 1.0 or newer (plugin API 1.0). From eov 1.1.3 on it is
+in eov's official plugin catalog:
+
+```sh
+eov plugin install eovae
+```
+
+Release packages are built for Linux and Windows on x86_64 and arm64, and
+for Apple-silicon Macs. There are none for Intel Macs since 1.1.3
+([eov#15](https://github.com/eosin-platform/eov/issues/15)); there,
+[build it](#building) from source.
 
 ## Using it
 
@@ -357,8 +367,9 @@ with `--zstd`.
 CI (`.github/workflows/ci.yml`) checks formatting, Clippy with and without
 the `onnx` feature, the sidebar against eov's Slint (`scripts/check_ui.sh`)
 and the release scripts, and runs the tests on Linux, macOS and Windows. It
-builds no packages. Only a release does, for Linux, macOS and Windows on
-x86_64 and arm64 (`build-eop.yml`), and with the bundled runtime it also
+builds no packages. Only a release does, for Linux and Windows on x86_64
+and arm64 and for Apple-silicon macOS (`build-eop.yml`), and with the
+bundled runtime it also
 runs the batch command on the HistoVAE reference model. A release fails
 when the pinned runtime cannot be downloaded.
 
@@ -373,16 +384,15 @@ scripts/dispatch-release-workflow.sh 1.1.1   # runs release.yml on the tag
 
 The version must match `Cargo.toml` and `plugin.toml`. The release has a
 zstd-compressed package per platform (`eovae-v<version>-<os>-<arch>.eop`,
-each with a `.sha256`), bundling the CPU build of ONNX Runtime except on
-macOS x86_64, and `release.toml`, which pins every package by SHA-256 for
+each with a `.sha256`), bundling the CPU build of ONNX Runtime, and
+`release.toml`, which pins every package by SHA-256 for
 eov's installer and its official plugin catalog (`scripts/release.py`). Its
 `[source]` table records the plugin commit, the eov commit and the tree of
 eov's `plugin_api`, which eov's release checks before its catalog takes a
 plugin release. The release also signs `release.toml` with the official
 plugin key (`release.toml.minisig`, from the `release` environment's
-secrets) and checks it against the keys eov trusts before publishing;
-published releases are immutable. eov's `docs/releasing.md` has the whole
-order and the signing setup.
+secrets) and checks it against the keys eov trusts before publishing.
+eov's `docs/releasing.md` has the whole order and the signing setup.
 
 ## Translations
 
